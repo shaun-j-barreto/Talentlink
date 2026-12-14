@@ -45,7 +45,8 @@ function useMediaQuery(query: string): boolean {
   return matches
 }
 
-function IntroPanel() {  const items = [
+function IntroPanel() {
+  const items = [
     {
       icon: Globe2,
       title: 'Scan selected portals',
@@ -74,8 +75,9 @@ function IntroPanel() {  const items = [
         A quieter way to job hunt
       </h2>
       <p className="mt-1 max-w-lg text-xs leading-relaxed text-muted-foreground">
-        Start with the demo portal to see the full flow, including ranked
-        results and job descriptions. Real portal adapters are wired in next.
+        Search Naukri for live listings, or switch to the demo portal for a
+        deterministic offline walkthrough. Results are ranked locally and open
+        the original posting.
       </p>
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         {items.map((item) => (

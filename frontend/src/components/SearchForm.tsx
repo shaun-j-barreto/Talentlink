@@ -56,7 +56,7 @@ export function defaultForm(settings?: AppSettings): FormState {
     days: recency.type === 'days' ? recency.value : 7,
     from: recency.type === 'custom' ? recency.from : toDateInput(weekAgo),
     to: recency.type === 'custom' ? recency.to : toDateInput(today),
-    platforms: settings?.defaults.platforms ?? ['fake'],
+    platforms: settings?.defaults.platforms ?? ['naukri'],
     experienceYears: '',
     remote: 'any',
     jd: settings?.defaults.jd_mode ?? 'lazy',
@@ -288,7 +288,8 @@ export function SearchForm({
             autoComplete="off"
           />
           <p className="mt-1 text-[10px] text-muted-foreground">
-            Comma separated. Each keyword is searched separately.
+            Comma separated. Each keyword is searched separately (up to five
+            per portal).
           </p>
         </div>
 
@@ -591,7 +592,8 @@ export function SearchForm({
           <p className="mr-auto text-[11px] font-medium text-rose-600">{error}</p>
         ) : (
           <p className="mr-auto text-[11px] text-muted-foreground">
-            Demo portal is enabled. Real portals arrive in the next milestones.
+            Naukri is live. More portals arrive in later milestones. Nothing is
+            applied for you.
           </p>
         )}
         <Button type="submit" disabled={busy} className="min-w-28">

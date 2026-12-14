@@ -184,7 +184,7 @@ function SettingsEditor({ initial }: { initial: AppSettings }) {
         ...current,
         defaults: {
           ...current.defaults,
-          platforms: next.length > 0 ? next : ['fake'],
+          platforms: next.length > 0 ? next : ['naukri'],
         },
       }
     })

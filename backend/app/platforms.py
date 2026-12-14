@@ -21,9 +21,9 @@ PLATFORM_INFOS: tuple[PlatformInfo, ...] = (
         label="Naukri",
         short="Naukri",
         requires_login=False,
-        server_side_recency=False,
+        server_side_recency=True,
         login_url="https://www.naukri.com/mnjuser/login",
-        note="Listing API returns dates and descriptions.",
+        note="Public search feed; dates and JD snippets included.",
     ),
     PlatformInfo(
         id="linkedin",

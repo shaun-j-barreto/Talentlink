@@ -27,3 +27,7 @@ class NetworkError(AdapterError):
 
 class CancelledByUser(AdapterError):
     error_class = "cancelled"
+
+
+class BrowserUnavailable(AdapterError):
+    error_class = "browser_unavailable"

@@ -13,7 +13,7 @@ from .api import settings as settings_routes
 from .config import Settings, get_settings
 from .db import create_engine, create_sessionmaker
 from .logging_config import setup_logging
-from .scrapers import build_adapters
+from .scrapers import BrowserManager, build_adapters
 from .services.broker import EventBroker
 from .services.maintenance import mark_interrupted_runs
 from .services.orchestrator import RunManager
@@ -29,7 +29,8 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
     engine = create_engine(settings)
     sessionmaker = create_sessionmaker(engine)
     broker = EventBroker()
-    adapters = build_adapters(settings)
+    browser = BrowserManager(settings)
+    adapters = build_adapters(settings, browser)
     runs = RunManager(
         sessionmaker=sessionmaker,
         broker=broker,
@@ -44,6 +45,7 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
             yield
         finally:
             await runs.shutdown()
+            await browser.stop()
             await engine.dispose()
 
     app = FastAPI(
@@ -60,6 +62,7 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
     app.state.engine = engine
     app.state.sessionmaker = sessionmaker
     app.state.broker = broker
+    app.state.browser = browser
     app.state.adapters = adapters
     app.state.runs = runs
 

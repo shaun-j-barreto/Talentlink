@@ -1,11 +1,16 @@
 from __future__ import annotations
 
 import argparse
+import asyncio
 import sqlite3
 import sys
 
 from .config import get_settings
 from .platforms import PLATFORM_IDS, PLATFORM_INFOS
+from .schemas import DaysRecency, SearchParams
+from .scrapers import BrowserManager, build_adapters
+from .scrapers.errors import AdapterError
+from .scrapers.protocol import AdapterContext
 
 
 def _login(platform: str) -> int:
@@ -29,6 +34,58 @@ def _platforms() -> int:
             flags.append("demo")
         suffix = f" ({', '.join(flags)})" if flags else ""
         print(f"{info.id:12} {info.label}{suffix}")
+    return 0
+
+
+async def _scrape(args: argparse.Namespace) -> int:
+    settings = get_settings()
+    if args.headless:
+        settings = settings.model_copy(update={"headless": True})
+    settings.ensure_dirs()
+    browser = BrowserManager(settings)
+    adapters = build_adapters(settings, browser)
+    adapter = adapters.get(args.platform)
+    if adapter is None:
+        print(
+            f"{args.platform} is not implemented in this build or is disabled "
+            "by ENABLE_BROWSER_ADAPTERS."
+        )
+        await browser.stop()
+        return 2
+
+    params = SearchParams(
+        keywords=args.keywords,
+        location=args.location,
+        recency=DaysRecency(value=args.days),
+        platforms=[args.platform],
+        remote=True if args.remote else None,
+        max_per_platform=args.max_jobs,
+        jd="lazy",
+    )
+    ctx = AdapterContext(settings, asyncio.Event())
+
+    async def progress(pages: int, found: int) -> None:
+        print(f"  page {pages}: {found} job(s) so far")
+
+    try:
+        jobs = await adapter.search(params, ctx, progress)
+    except AdapterError as exc:
+        print(f"scrape failed [{exc.error_class}]: {exc}")
+        return 1
+    finally:
+        await browser.stop()
+
+    print(f"\n{len(jobs)} job(s) from {args.platform}\n")
+    for job in jobs:
+        bits = [job.title]
+        if job.company:
+            bits.append(job.company)
+        if job.location:
+            bits.append(job.location)
+        if job.posted_text:
+            bits.append(job.posted_text)
+        print(" | ".join(bits))
+        print(f"  {job.source_url}")
     return 0
 
 
@@ -69,6 +126,21 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("platforms", help="List supported platforms")
     sub.add_parser("check", help="Report database status")
 
+    scrape = sub.add_parser(
+        "scrape", help="Run one adapter without touching the database"
+    )
+    scrape.add_argument("platform", choices=PLATFORM_IDS)
+    scrape.add_argument("keywords", nargs="+", help="One or more keywords")
+    scrape.add_argument("--location", default="India")
+    scrape.add_argument("--days", type=int, default=7)
+    scrape.add_argument("--max-jobs", type=int, default=20)
+    scrape.add_argument(
+        "--remote", action="store_true", help="Ask for remote-only listings"
+    )
+    scrape.add_argument(
+        "--headless", action="store_true", help="Run Firefox without a window"
+    )
+
     args = parser.parse_args(argv)
     if args.command == "login":
         return _login(args.platform)
@@ -76,6 +148,8 @@ def main(argv: list[str] | None = None) -> int:
         return _platforms()
     if args.command == "check":
         return _check()
+    if args.command == "scrape":
+        return asyncio.run(_scrape(args))
     parser.print_help()
     return 1
 

@@ -15,7 +15,11 @@ TERMINAL = {"done", "partial", "failed", "cancelled"}
 
 @pytest.fixture
 def api_settings(tmp_path):
-    return Settings(data_dir=tmp_path / "data", demo_platform=True)
+    return Settings(
+        data_dir=tmp_path / "data",
+        demo_platform=True,
+        enable_browser_adapters=False,
+    )
 
 
 async def test_api_end_to_end(api_settings):
@@ -36,7 +40,7 @@ async def test_api_end_to_end(api_settings):
             assert by_id["naukri"]["implemented"] is False
 
             settings = (await client.get("/api/settings")).json()
-            assert settings["defaults"]["platforms"] == ["fake"]
+            assert settings["defaults"]["platforms"] == ["naukri"]
 
             params = SearchParams(
                 keywords=["devops"],

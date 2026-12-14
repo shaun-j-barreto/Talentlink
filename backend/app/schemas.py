@@ -110,7 +110,7 @@ class SearchParams(BaseModel):
     keywords: list[str] = Field(min_length=1, max_length=20)
     location: str | None = "India"
     recency: Recency = Field(default_factory=default_recency)
-    platforms: list[str] = Field(default_factory=lambda: ["fake"])
+    platforms: list[str] = Field(default_factory=lambda: ["naukri"])
     experience_years: int | None = Field(default=None, ge=0, le=60)
     remote: bool | None = None
     filters: SearchFilters = Field(default_factory=SearchFilters)
@@ -272,7 +272,7 @@ class DefaultsSettings(BaseModel):
     keywords: list[str] = Field(default_factory=list)
     location: str = "India"
     recency: Recency = Field(default_factory=default_recency)
-    platforms: list[str] = Field(default_factory=lambda: ["fake"])
+    platforms: list[str] = Field(default_factory=lambda: ["naukri"])
     max_per_platform: int = Field(default=100, ge=1, le=500)
     jd_mode: Literal["none", "lazy", "eager"] = "lazy"
 
@@ -288,7 +288,7 @@ class DefaultsSettings(BaseModel):
         unknown = [p for p in cleaned if p not in PLATFORM_IDS]
         if unknown:
             raise ValueError(f"unsupported platform(s): {', '.join(unknown)}")
-        return cleaned or ["fake"]
+        return cleaned or ["naukri"]
 
 
 class FilterDefaults(BaseModel):

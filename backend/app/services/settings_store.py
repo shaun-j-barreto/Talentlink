@@ -22,7 +22,7 @@ def default_app_settings() -> AppSettings:
             keywords=["platform engineer", "devops", "sre"],
             location="India",
             recency=DaysRecency(value=7),
-            platforms=["fake"],
+            platforms=["naukri"],
             max_per_platform=100,
             jd_mode="lazy",
         ),

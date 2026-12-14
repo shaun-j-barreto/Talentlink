@@ -33,6 +33,7 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     frontend_dist: Path = BASE_DIR / "frontend" / "dist"
     demo_platform: bool = True
+    enable_browser_adapters: bool = True
     cors_origins: list[str] = [
         "http://localhost:5173",
         "http://127.0.0.1:5173",

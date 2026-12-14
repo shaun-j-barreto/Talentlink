@@ -22,7 +22,7 @@ help:
 	@echo "  make check      Show database status"
 	@echo "  make platforms  List supported platforms"
 	@echo "  make login P=linkedin   Manual login (M4)"
-	@echo "  make browsers   Install the Playwright Firefox build (M2+)"
+	@echo "  make browsers   Install the Playwright Firefox build (once)"
 	@echo "  make clean      Remove build output and caches"
 
 setup: backend frontend db
