@@ -1,0 +1,122 @@
+import { describe, expect, it } from 'vitest'
+
+import { defaultForm, formFromParams, toSearchParams, validateForm } from '@/components/SearchForm'
+import { formatPosted, formatScore, locationLabel } from '@/lib/format'
+import type { SearchParams } from '@/api/types'
+
+describe('toSearchParams', () => {
+  it('splits comma separated fields and normalises the recency', () => {
+    const form = {
+      ...defaultForm(),
+      keywords: 'devops, sre , platform engineer',
+      location: '  Bengaluru ',
+      platforms: ['fake'],
+      recencyType: 'days' as const,
+      days: 14,
+      titleExclude: 'intern, manager',
+      skillsAny: 'aws, kubernetes',
+    }
+    const params = toSearchParams(form)
+    expect(params.keywords).toEqual(['devops', 'sre', 'platform engineer'])
+    expect(params.location).toBe('Bengaluru')
+    expect(params.recency).toEqual({ type: 'days', value: 14 })
+    expect(params.filters.title_exclude).toEqual(['intern', 'manager'])
+    expect(params.filters.skills_any).toEqual(['aws', 'kubernetes'])
+  })
+
+  it('supports custom date ranges and work mode', () => {
+    const form = {
+      ...defaultForm(),
+      keywords: 'backend',
+      location: '',
+      remote: 'remote' as const,
+      recencyType: 'custom' as const,
+      from: '2026-12-01',
+      to: '2026-12-10',
+    }
+    const params = toSearchParams(form)
+    expect(params.recency).toEqual({
+      type: 'custom',
+      from: '2026-12-01',
+      to: '2026-12-10',
+    })
+    expect(params.remote).toBe(true)
+    expect(params.location).toBeNull()
+    expect(validateForm(form)).toBeNull()
+  })
+
+  it('round-trips an existing search', () => {
+    const params: SearchParams = {
+      keywords: ['devops'],
+      location: 'India',
+      recency: { type: 'hours', value: 12 },
+      platforms: ['fake'],
+      experience_years: 5,
+      remote: false,
+      filters: {
+        title_include: ['devops'],
+        title_exclude: [],
+        companies_include: [],
+        companies_exclude: [],
+        skills_any: [],
+        skills_all: ['aws'],
+        min_score: 0.25,
+        include_unknown_dates: true,
+      },
+      jd: 'lazy',
+      max_per_platform: 50,
+    }
+    const rebuilt = toSearchParams(formFromParams(params))
+    expect(rebuilt).toEqual(params)
+  })
+
+  it('validates missing keywords and platforms', () => {
+    const empty = { ...defaultForm(), keywords: '  ' }
+    expect(validateForm(empty)).toMatch(/keyword/i)
+    expect(
+      validateForm({ ...defaultForm(), keywords: 'devops', platforms: [] }),
+    ).toMatch(/portal/i)
+  })
+})
+
+describe('format helpers', () => {
+  it('formats relative posting dates', () => {
+    const today = new Date()
+    expect(formatPosted(today.toISOString(), 'Today')).toBe('today')
+    expect(formatPosted(null, '3 days ago')).toBe('3 days ago')
+    expect(formatPosted(null, null)).toBe('date unknown')
+  })
+
+  it('formats scores and remote locations', () => {
+    expect(formatScore(0.734)).toBe('0.73')
+    expect(formatScore(null)).toBe('—')
+    expect(
+      locationLabel({
+        id: 1,
+        platform: 'fake',
+        title: 'x',
+        company: 'y',
+        location: 'Bengaluru',
+        salary: null,
+        employment_type: null,
+        experience_text: null,
+        remote: 1,
+        posted_at: null,
+        posted_text: null,
+        posted_confidence: 'unknown',
+        canonical_url: 'https://example.test',
+        apply_type: null,
+        jd_status: 'missing',
+        first_seen_at: todayIso(),
+        match_score: null,
+        matched_on: null,
+        is_new: true,
+        status: 'new',
+      }),
+    ).toBe('Bengaluru · Remote')
+  })
+})
+
+function todayIso() {
+  return new Date().toISOString()
+}

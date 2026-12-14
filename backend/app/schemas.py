@@ -1,0 +1,324 @@
+from __future__ import annotations
+
+from datetime import date
+from typing import Annotated, Any, Literal, Union
+
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_validator,
+    model_validator,
+)
+
+from .platforms import PLATFORM_IDS
+
+
+# ---------------------------------------------------------------------------
+# Recency
+# ---------------------------------------------------------------------------
+
+
+class TodayRecency(BaseModel):
+    type: Literal["today"] = "today"
+
+
+class HoursRecency(BaseModel):
+    type: Literal["hours"] = "hours"
+    value: int = Field(ge=1, le=720)
+
+
+class DaysRecency(BaseModel):
+    type: Literal["days"] = "days"
+    value: int = Field(ge=1, le=365)
+
+
+class CustomRecency(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    type: Literal["custom"] = "custom"
+    from_: date = Field(alias="from")
+    to: date
+
+    @model_validator(mode="after")
+    def _ordered(self) -> "CustomRecency":
+        if self.to < self.from_:
+            raise ValueError("'to' must be on or after 'from'")
+        return self
+
+
+Recency = Annotated[
+    Union[TodayRecency, HoursRecency, DaysRecency, CustomRecency],
+    Field(discriminator="type"),
+]
+
+
+def default_recency() -> DaysRecency:
+    return DaysRecency(value=7)
+
+
+# ---------------------------------------------------------------------------
+# Search input
+# ---------------------------------------------------------------------------
+
+
+def _clean_string_list(value: Any) -> list[str]:
+    if value is None:
+        return []
+    if isinstance(value, str):
+        value = value.split(",")
+    if not isinstance(value, (list, tuple, set)):
+        raise ValueError("expected a list of strings")
+    seen: set[str] = set()
+    cleaned: list[str] = []
+    for item in value:
+        if item is None:
+            continue
+        text = str(item).strip()
+        if not text:
+            continue
+        key = text.casefold()
+        if key in seen:
+            continue
+        seen.add(key)
+        cleaned.append(text)
+    return cleaned
+
+
+class SearchFilters(BaseModel):
+    title_include: list[str] = Field(default_factory=list)
+    title_exclude: list[str] = Field(default_factory=list)
+    companies_include: list[str] = Field(default_factory=list)
+    companies_exclude: list[str] = Field(default_factory=list)
+    skills_any: list[str] = Field(default_factory=list)
+    skills_all: list[str] = Field(default_factory=list)
+    min_score: float = Field(default=0.0, ge=0.0, le=1.0)
+    include_unknown_dates: bool = False
+
+    _normalize_lists = field_validator(
+        "title_include",
+        "title_exclude",
+        "companies_include",
+        "companies_exclude",
+        "skills_any",
+        "skills_all",
+        mode="before",
+    )(_clean_string_list)
+
+
+class SearchParams(BaseModel):
+    keywords: list[str] = Field(min_length=1, max_length=20)
+    location: str | None = "India"
+    recency: Recency = Field(default_factory=default_recency)
+    platforms: list[str] = Field(default_factory=lambda: ["fake"])
+    experience_years: int | None = Field(default=None, ge=0, le=60)
+    remote: bool | None = None
+    filters: SearchFilters = Field(default_factory=SearchFilters)
+    jd: Literal["none", "lazy", "eager"] = "lazy"
+    max_per_platform: int = Field(default=100, ge=1, le=500)
+
+    @field_validator("keywords", mode="before")
+    @classmethod
+    def _normalize_keywords(cls, value: Any) -> list[str]:
+        return _clean_string_list(value)
+
+    @field_validator("location")
+    @classmethod
+    def _normalize_location(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        value = value.strip()
+        return value or None
+
+    @field_validator("platforms", mode="before")
+    @classmethod
+    def _normalize_platforms(cls, value: Any) -> list[str]:
+        cleaned = _clean_string_list(value)
+        unknown = [p for p in cleaned if p not in PLATFORM_IDS]
+        if unknown:
+            raise ValueError(f"unsupported platform(s): {', '.join(unknown)}")
+        if not cleaned:
+            raise ValueError("select at least one platform")
+        return cleaned
+
+
+# ---------------------------------------------------------------------------
+# Output models
+# ---------------------------------------------------------------------------
+
+
+class SearchPlatformOut(BaseModel):
+    id: int
+    platform: str
+    status: str
+    jobs_found: int = 0
+    jobs_matched: int = 0
+    pages_fetched: int = 0
+    error: str | None = None
+    error_class: str | None = None
+    started_at: str | None = None
+    finished_at: str | None = None
+
+
+class SearchOut(BaseModel):
+    id: str
+    params: SearchParams
+    status: str
+    created_at: str
+    started_at: str | None = None
+    finished_at: str | None = None
+    error: str | None = None
+    result_count: int = 0
+    new_count: int = 0
+    platforms: list[SearchPlatformOut] = Field(default_factory=list)
+
+
+class SearchCreated(BaseModel):
+    search_id: str
+    status: str
+
+
+class JobSummary(BaseModel):
+    id: int
+    platform: str
+    title: str
+    company: str | None = None
+    location: str | None = None
+    salary: str | None = None
+    employment_type: str | None = None
+    experience_text: str | None = None
+    remote: int | None = None
+    posted_at: str | None = None
+    posted_text: str | None = None
+    posted_confidence: str = "unknown"
+    canonical_url: str
+    apply_type: str | None = None
+    jd_status: str = "missing"
+    first_seen_at: str
+    match_score: float | None = None
+    matched_on: dict[str, Any] | None = None
+    is_new: bool = True
+    status: str = "new"
+
+
+class JobDetail(JobSummary):
+    source_url: str | None = None
+    external_id: str | None = None
+    description: str | None = None
+    description_html: str | None = None
+    notes: str | None = None
+    last_seen_at: str
+
+
+class JobsPage(BaseModel):
+    items: list[JobSummary]
+    total: int
+    limit: int
+    offset: int
+
+
+class JobPatch(BaseModel):
+    status: Literal["new", "saved", "applied", "hidden", "rejected"] | None = None
+    notes: str | None = None
+
+    @model_validator(mode="after")
+    def _has_change(self) -> "JobPatch":
+        if not self.model_fields_set:
+            raise ValueError("provide status and/or notes")
+        return self
+
+
+class JobStateOut(BaseModel):
+    job_id: int
+    status: str
+    notes: str | None = None
+    applied_at: str | None = None
+    updated_at: str
+
+
+class PlatformOut(BaseModel):
+    id: str
+    label: str
+    short: str
+    requires_login: bool
+    server_side_recency: bool
+    implemented: bool
+    dev_only: bool = False
+    note: str = ""
+
+
+class SessionOut(BaseModel):
+    platform: str
+    label: str
+    status: Literal["saved", "missing"]
+    requires_login: bool
+    storage: str | None = None
+
+
+class ScoringWeights(BaseModel):
+    title: float = Field(default=0.40, ge=0.0, le=1.0)
+    skills: float = Field(default=0.35, ge=0.0, le=1.0)
+    location: float = Field(default=0.15, ge=0.0, le=1.0)
+    recency: float = Field(default=0.10, ge=0.0, le=1.0)
+
+    @model_validator(mode="after")
+    def _non_zero(self) -> "ScoringWeights":
+        if self.title + self.skills + self.location + self.recency <= 0:
+            raise ValueError("at least one scoring weight must be greater than zero")
+        return self
+
+
+class DefaultsSettings(BaseModel):
+    keywords: list[str] = Field(default_factory=list)
+    location: str = "India"
+    recency: Recency = Field(default_factory=default_recency)
+    platforms: list[str] = Field(default_factory=lambda: ["fake"])
+    max_per_platform: int = Field(default=100, ge=1, le=500)
+    jd_mode: Literal["none", "lazy", "eager"] = "lazy"
+
+    @field_validator("keywords", mode="before")
+    @classmethod
+    def _normalize_keywords(cls, value: Any) -> list[str]:
+        return _clean_string_list(value)
+
+    @field_validator("platforms", mode="before")
+    @classmethod
+    def _normalize_platforms(cls, value: Any) -> list[str]:
+        cleaned = _clean_string_list(value)
+        unknown = [p for p in cleaned if p not in PLATFORM_IDS]
+        if unknown:
+            raise ValueError(f"unsupported platform(s): {', '.join(unknown)}")
+        return cleaned or ["fake"]
+
+
+class FilterDefaults(BaseModel):
+    title_include: list[str] = Field(default_factory=list)
+    title_exclude: list[str] = Field(default_factory=list)
+    companies_include: list[str] = Field(default_factory=list)
+    companies_exclude: list[str] = Field(default_factory=list)
+    skills_any: list[str] = Field(default_factory=list)
+    skills_all: list[str] = Field(default_factory=list)
+    min_score: float = Field(default=0.0, ge=0.0, le=1.0)
+    include_unknown_dates: bool = False
+
+    _normalize_lists = field_validator(
+        "title_include",
+        "title_exclude",
+        "companies_include",
+        "companies_exclude",
+        "skills_any",
+        "skills_all",
+        mode="before",
+    )(_clean_string_list)
+
+
+class AppSettings(BaseModel):
+    defaults: DefaultsSettings = Field(default_factory=DefaultsSettings)
+    filters: FilterDefaults = Field(default_factory=FilterDefaults)
+    scoring: ScoringWeights = Field(default_factory=ScoringWeights)
+
+
+class HealthOut(BaseModel):
+    status: str
+    version: str
+    timezone: str

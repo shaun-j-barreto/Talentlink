@@ -1,0 +1,232 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+    "Liberation Mono", monospace;
+}
+
+:root {
+  --background: #f6f7f9;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --muted: #f1f5f9;
+  --muted-foreground: #64748b;
+  --border: #e2e8f0;
+  --input: #e2e8f0;
+  --ring: #6366f1;
+  --primary: #4f46e5;
+  --primary-foreground: #ffffff;
+  --accent: #eef2ff;
+  --accent-foreground: #3730a3;
+  --destructive: #dc2626;
+  --success: #059669;
+  --warning: #d97706;
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family: var(--font-sans);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
+
+  ::selection {
+    background: #c7d2fe;
+    color: #1e1b4b;
+  }
+}
+
+@layer components {
+  .jd-content {
+    color: #334155;
+    font-size: 0.9rem;
+    line-height: 1.7;
+  }
+
+  .jd-content p {
+    margin-bottom: 0.85rem;
+  }
+
+  .jd-content p:last-child {
+    margin-bottom: 0;
+  }
+
+  .jd-content h1,
+  .jd-content h2,
+  .jd-content h3,
+  .jd-content h4 {
+    color: #0f172a;
+    font-weight: 600;
+    line-height: 1.35;
+    margin: 1.2rem 0 0.5rem;
+  }
+
+  .jd-content h1 {
+    font-size: 1.1rem;
+  }
+
+  .jd-content h2 {
+    font-size: 1.02rem;
+  }
+
+  .jd-content h3,
+  .jd-content h4 {
+    font-size: 0.95rem;
+  }
+
+  .jd-content ul,
+  .jd-content ol {
+    margin: 0.5rem 0 0.9rem;
+    padding-left: 1.25rem;
+  }
+
+  .jd-content ul {
+    list-style: disc;
+  }
+
+  .jd-content ol {
+    list-style: decimal;
+  }
+
+  .jd-content li {
+    margin: 0.25rem 0;
+  }
+
+  .jd-content a {
+    color: var(--primary);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  .jd-content strong,
+  .jd-content b {
+    color: #1e293b;
+    font-weight: 600;
+  }
+
+  .jd-content code {
+    background: #f1f5f9;
+    border-radius: 0.25rem;
+    font-family: var(--font-mono);
+    font-size: 0.82em;
+    padding: 0.1rem 0.3rem;
+  }
+
+  .jd-content pre {
+    background: #0f172a;
+    border-radius: 0.5rem;
+    color: #e2e8f0;
+    overflow-x: auto;
+    padding: 0.75rem;
+  }
+
+  .jd-content pre code {
+    background: transparent;
+    color: inherit;
+    padding: 0;
+  }
+
+  .jd-content blockquote {
+    border-left: 3px solid #cbd5e1;
+    color: #475569;
+    margin: 0.75rem 0;
+    padding-left: 0.9rem;
+  }
+
+  .jd-content table {
+    border-collapse: collapse;
+    font-size: 0.85rem;
+    margin: 0.75rem 0;
+    width: 100%;
+  }
+
+  .jd-content th,
+  .jd-content td {
+    border: 1px solid #e2e8f0;
+    padding: 0.35rem 0.5rem;
+    text-align: left;
+  }
+
+  .scrollbar-thin {
+    scrollbar-color: #cbd5e1 transparent;
+    scrollbar-width: thin;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar {
+    height: 8px;
+    width: 8px;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 999px;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -400px 0;
+  }
+  100% {
+    background-position: 400px 0;
+  }
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-up {
+  animation: fade-up 180ms ease-out both;
+}
+
+.skeleton {
+  background: linear-gradient(90deg, #eef2f7 25%, #f8fafc 37%, #eef2f7 63%);
+  background-size: 400px 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}

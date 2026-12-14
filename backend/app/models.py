@@ -1,0 +1,127 @@
+from __future__ import annotations
+
+from sqlalchemy import (
+    Boolean,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+)
+from sqlalchemy.orm import Mapped, mapped_column
+
+from .db import Base
+from .utils import utc_now_iso
+
+
+class Search(Base):
+    __tablename__ = "searches"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    params_json: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="queued")
+    created_at: Mapped[str] = mapped_column(String(32), nullable=False, default=utc_now_iso)
+    started_at: Mapped[str | None] = mapped_column(String(32))
+    finished_at: Mapped[str | None] = mapped_column(String(32))
+    error: Mapped[str | None] = mapped_column(Text)
+
+    __table_args__ = (Index("ix_searches_created_at", "created_at"),)
+
+
+class PlatformRun(Base):
+    __tablename__ = "platform_runs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    search_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("searches.id", ondelete="CASCADE"), nullable=False
+    )
+    platform: Mapped[str] = mapped_column(String(32), nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="pending")
+    jobs_found: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    jobs_matched: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    pages_fetched: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    error: Mapped[str | None] = mapped_column(Text)
+    error_class: Mapped[str | None] = mapped_column(String(32))
+    started_at: Mapped[str | None] = mapped_column(String(32))
+    finished_at: Mapped[str | None] = mapped_column(String(32))
+
+    __table_args__ = (
+        UniqueConstraint("search_id", "platform", name="uq_platform_runs_search_platform"),
+        Index("ix_platform_runs_search", "search_id"),
+    )
+
+
+class Job(Base):
+    __tablename__ = "jobs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    platform: Mapped[str] = mapped_column(String(32), nullable=False)
+    external_id: Mapped[str | None] = mapped_column(String(191))
+    canonical_url: Mapped[str] = mapped_column(Text, nullable=False)
+    source_url: Mapped[str | None] = mapped_column(Text)
+    title: Mapped[str] = mapped_column(Text, nullable=False)
+    company: Mapped[str | None] = mapped_column(Text)
+    location: Mapped[str | None] = mapped_column(Text)
+    salary: Mapped[str | None] = mapped_column(Text)
+    employment_type: Mapped[str | None] = mapped_column(String(64))
+    experience_text: Mapped[str | None] = mapped_column(String(128))
+    remote: Mapped[int | None] = mapped_column(Integer)
+    posted_at: Mapped[str | None] = mapped_column(String(40))
+    posted_text: Mapped[str | None] = mapped_column(String(128))
+    posted_confidence: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="unknown"
+    )
+    description: Mapped[str | None] = mapped_column(Text)
+    description_html: Mapped[str | None] = mapped_column(Text)
+    jd_status: Mapped[str] = mapped_column(String(16), nullable=False, default="missing")
+    apply_type: Mapped[str | None] = mapped_column(String(16))
+    dedupe_key: Mapped[str | None] = mapped_column(String(256))
+    first_seen_at: Mapped[str] = mapped_column(String(32), nullable=False, default=utc_now_iso)
+    last_seen_at: Mapped[str] = mapped_column(String(32), nullable=False, default=utc_now_iso)
+    raw_json: Mapped[str | None] = mapped_column(Text)
+
+    __table_args__ = (
+        UniqueConstraint("platform", "external_id", name="uq_jobs_platform_external"),
+        UniqueConstraint("canonical_url", name="uq_jobs_canonical_url"),
+        Index("ix_jobs_posted_at", "posted_at"),
+        Index("ix_jobs_platform", "platform"),
+        Index("ix_jobs_company", "company"),
+        Index("ix_jobs_dedupe_key", "dedupe_key"),
+    )
+
+
+class SearchResult(Base):
+    __tablename__ = "search_results"
+
+    search_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("searches.id", ondelete="CASCADE"), primary_key=True
+    )
+    job_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("jobs.id", ondelete="CASCADE"), primary_key=True
+    )
+    match_score: Mapped[float | None] = mapped_column()
+    matched_on: Mapped[str | None] = mapped_column(Text)
+    is_new: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+
+    __table_args__ = (Index("ix_results_search_score", "search_id", "match_score"),)
+
+
+class JobState(Base):
+    __tablename__ = "job_state"
+
+    job_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("jobs.id", ondelete="CASCADE"), primary_key=True
+    )
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="new")
+    notes: Mapped[str | None] = mapped_column(Text)
+    applied_at: Mapped[str | None] = mapped_column(String(32))
+    updated_at: Mapped[str] = mapped_column(String(32), nullable=False, default=utc_now_iso)
+
+
+class AppSetting(Base):
+    __tablename__ = "settings"
+
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    value_json: Mapped[str] = mapped_column(Text, nullable=False)
+    updated_at: Mapped[str] = mapped_column(String(32), nullable=False, default=utc_now_iso)

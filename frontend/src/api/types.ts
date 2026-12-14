@@ -1,0 +1,229 @@
+export type Recency =
+  | { type: 'today' }
+  | { type: 'hours'; value: number }
+  | { type: 'days'; value: number }
+  | { type: 'custom'; from: string; to: string }
+
+export type JdMode = 'none' | 'lazy' | 'eager'
+
+export interface SearchFilters {
+  title_include: string[]
+  title_exclude: string[]
+  companies_include: string[]
+  companies_exclude: string[]
+  skills_any: string[]
+  skills_all: string[]
+  min_score: number
+  include_unknown_dates: boolean
+}
+
+export interface SearchParams {
+  keywords: string[]
+  location: string | null
+  recency: Recency
+  platforms: string[]
+  experience_years: number | null
+  remote: boolean | null
+  filters: SearchFilters
+  jd: JdMode
+  max_per_platform: number
+}
+
+export type SearchStatus =
+  | 'queued'
+  | 'running'
+  | 'partial'
+  | 'done'
+  | 'failed'
+  | 'cancelled'
+
+export type PlatformRunStatus =
+  | 'pending'
+  | 'running'
+  | 'ok'
+  | 'error'
+  | 'needs_login'
+  | 'skipped'
+  | 'cancelled'
+
+export interface PlatformRun {
+  id: number
+  platform: string
+  status: PlatformRunStatus
+  jobs_found: number
+  jobs_matched: number
+  pages_fetched: number
+  error: string | null
+  error_class: string | null
+  started_at: string | null
+  finished_at: string | null
+}
+
+export interface SearchOut {
+  id: string
+  params: SearchParams
+  status: SearchStatus
+  created_at: string
+  started_at: string | null
+  finished_at: string | null
+  error: string | null
+  result_count: number
+  new_count: number
+  platforms: PlatformRun[]
+}
+
+export interface SearchCreated {
+  search_id: string
+  status: SearchStatus
+}
+
+export interface MatchedOn {
+  keywords?: string[]
+  skills?: string[]
+  title?: string[]
+  location?: string | null
+  fresh?: boolean
+  reasons?: string[]
+  recency?: string
+}
+
+export type JobStatus = 'new' | 'saved' | 'applied' | 'hidden' | 'rejected'
+
+export interface JobSummary {
+  id: number
+  platform: string
+  title: string
+  company: string | null
+  location: string | null
+  salary: string | null
+  employment_type: string | null
+  experience_text: string | null
+  remote: number | null
+  posted_at: string | null
+  posted_text: string | null
+  posted_confidence: 'exact' | 'relative' | 'unknown'
+  canonical_url: string
+  apply_type: string | null
+  jd_status: 'missing' | 'pending' | 'ok' | 'error'
+  first_seen_at: string
+  match_score: number | null
+  matched_on: MatchedOn | null
+  is_new: boolean
+  status: JobStatus
+}
+
+export interface JobDetail extends JobSummary {
+  source_url: string | null
+  external_id: string | null
+  description: string | null
+  description_html: string | null
+  notes: string | null
+  last_seen_at: string
+}
+
+export interface JobsPage {
+  items: JobSummary[]
+  total: number
+  limit: number
+  offset: number
+}
+
+export interface PlatformInfo {
+  id: string
+  label: string
+  short: string
+  requires_login: boolean
+  server_side_recency: boolean
+  implemented: boolean
+  dev_only: boolean
+  note: string
+}
+
+export interface SessionInfo {
+  platform: string
+  label: string
+  status: 'saved' | 'missing'
+  requires_login: boolean
+  storage: string | null
+}
+
+export interface ScoringWeights {
+  title: number
+  skills: number
+  location: number
+  recency: number
+}
+
+export interface DefaultsSettings {
+  keywords: string[]
+  location: string
+  recency: Recency
+  platforms: string[]
+  max_per_platform: number
+  jd_mode: JdMode
+}
+
+export interface FilterDefaults {
+  title_include: string[]
+  title_exclude: string[]
+  companies_include: string[]
+  companies_exclude: string[]
+  skills_any: string[]
+  skills_all: string[]
+  min_score: number
+  include_unknown_dates: boolean
+}
+
+export interface AppSettings {
+  defaults: DefaultsSettings
+  filters: FilterDefaults
+  scoring: ScoringWeights
+}
+
+export interface JobStateOut {
+  job_id: number
+  status: JobStatus
+  notes: string | null
+  applied_at: string | null
+  updated_at: string
+}
+
+export type SortOrder = 'newest' | 'relevance' | 'company'
+
+export interface JobQuery {
+  sort?: SortOrder
+  platform?: string | null
+  status?: JobStatus | null
+  min_score?: number | null
+  company?: string | null
+  q?: string | null
+  limit?: number
+  offset?: number
+}
+
+export type SearchEvent =
+  | { type: 'snapshot'; search: SearchOut }
+  | { type: 'run.started'; search_id: string; platforms: string[] }
+  | { type: 'platform.started'; platform: string }
+  | {
+      type: 'platform.progress'
+      platform: string
+      pages: number
+      jobs_found: number
+    }
+  | {
+      type: 'platform.done'
+      platform: string
+      status: PlatformRunStatus
+      jobs_found: number
+      jobs_matched: number
+      error: string | null
+    }
+  | {
+      type: 'run.done'
+      search_id: string
+      status: SearchStatus
+      error: string | null
+      counts: Record<string, number>
+      search?: SearchOut
+    }

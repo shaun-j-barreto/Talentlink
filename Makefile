@@ -1,0 +1,75 @@
+SHELL := /bin/bash
+PY := backend/.venv/bin/python
+PIP := backend/.venv/bin/pip
+ALEMBIC := backend/.venv/bin/alembic
+PYTEST := backend/.venv/bin/pytest
+P ?= linkedin
+
+.DEFAULT_GOAL := help
+
+.PHONY: help setup backend frontend db build test test-api test-web run dev-api dev-web check platforms login browsers clean
+
+help:
+	@echo "TalentLink — local job finder"
+	@echo ""
+	@echo "  make setup      Create the venv and install backend + frontend deps"
+	@echo "  make db         Apply Alembic migrations"
+	@echo "  make build      Type-check and build the frontend"
+	@echo "  make test       Run backend and frontend tests"
+	@echo "  make run        Serve API + built frontend on 127.0.0.1:8000"
+	@echo "  make dev-api    Run the API with reload"
+	@echo "  make dev-web    Run the Vite dev server"
+	@echo "  make check      Show database status"
+	@echo "  make platforms  List supported platforms"
+	@echo "  make login P=linkedin   Manual login (M4)"
+	@echo "  make browsers   Install the Playwright Firefox build (M2+)"
+	@echo "  make clean      Remove build output and caches"
+
+setup: backend frontend db
+
+backend:
+	python3 -m venv backend/.venv
+	$(PIP) install --upgrade pip
+	$(PIP) install -e "backend[dev]"
+
+frontend:
+	cd frontend && npm install
+
+db:
+	cd backend && .venv/bin/alembic upgrade head
+
+build:
+	cd frontend && npm run build
+
+test: test-api test-web
+
+test-api:
+	cd backend && .venv/bin/pytest
+
+test-web:
+	cd frontend && npm test
+
+run:
+	$(PY) -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000
+
+dev-api:
+	$(PY) -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000 --reload
+
+dev-web:
+	cd frontend && npm run dev
+
+check:
+	cd backend && .venv/bin/python -m app.cli check
+
+platforms:
+	cd backend && .venv/bin/python -m app.cli platforms
+
+login:
+	cd backend && .venv/bin/python -m app.cli login $(P)
+
+browsers:
+	cd backend && .venv/bin/playwright install firefox
+
+clean:
+	rm -rf frontend/dist backend/.pytest_cache backend/.ruff_cache
+	find backend -type d -name __pycache__ -prune -exec rm -rf {} +
