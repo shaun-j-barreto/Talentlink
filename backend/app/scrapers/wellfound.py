@@ -136,6 +136,26 @@ def _job_posting_ld(html: str) -> dict[str, Any] | None:
     return None
 
 
+def _salary(value: Any) -> str | None:
+    if isinstance(value, dict):
+        amount = value.get("value")
+        if isinstance(amount, dict):
+            text = clean(amount.get("value"))
+            if text:
+                return text
+        text = clean(amount)
+        if text:
+            return text
+        return clean(value.get("currency"))
+    if isinstance(value, list):
+        for entry in value:
+            text = _salary(entry)
+            if text:
+                return text
+        return None
+    return clean(value)
+
+
 def parse_wellfound_detail(html: str) -> dict[str, str | None]:
     posting = _job_posting_ld(html)
     description = None
@@ -143,8 +163,11 @@ def parse_wellfound_detail(html: str) -> dict[str, str | None]:
     employment_type = None
     if posting:
         description = clean(posting.get("description"))
-        employment_type = clean(posting.get("employmentType"))
-        salary = clean(posting.get("baseSalary"))
+        raw_type = posting.get("employmentType")
+        if isinstance(raw_type, list):
+            raw_type = next((item for item in raw_type if clean(item)), None)
+        employment_type = clean(raw_type)
+        salary = _salary(posting.get("baseSalary"))
     if not description:
         soup = BeautifulSoup(html, "html.parser")
         node = soup.select_one("#job-description")

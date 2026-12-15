@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass
 from datetime import date
 
@@ -340,9 +339,3 @@ async def application_summary(
         "by_stage": by_stage,
         "follow_ups_due": int(follow_ups_due),
     }
-
-
-def row_json(application: Application) -> str:
-    return json.dumps(
-        application_out(application).model_dump(mode="json"), default=str
-    )

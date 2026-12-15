@@ -52,7 +52,8 @@ def role_html() -> str:
 DETAIL = """
 <script type="application/ld+json">
 {"@context":"http://schema.org/","@type":"JobPosting","title":"Software Engineer II",
- "description":"<p>Build reactors.</p>","employmentType":"FULL_TIME"}
+ "description":"<p>Build reactors.</p>","employmentType":["FULL_TIME"],
+ "baseSalary":{"@type":"MonetaryAmount","value":{"@type":"QuantitativeValue","value":150000}}}
 </script>
 """
 
@@ -86,3 +87,4 @@ def test_parse_detail():
     detail = parse_wellfound_detail(DETAIL)
     assert detail["description"] == "<p>Build reactors.</p>"
     assert detail["employment_type"] == "full-time"
+    assert detail["salary"] == "150000"

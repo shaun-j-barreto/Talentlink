@@ -256,15 +256,6 @@ ApplicationStage = Literal[
     "applied", "screening", "interview", "offer", "rejected", "withdrawn"
 ]
 
-APPLICATION_STAGES: tuple[str, ...] = (
-    "applied",
-    "screening",
-    "interview",
-    "offer",
-    "rejected",
-    "withdrawn",
-)
-
 
 class ApplicationInput(BaseModel):
     title: str = Field(min_length=1, max_length=300)

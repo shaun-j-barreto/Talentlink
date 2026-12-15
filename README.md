@@ -49,13 +49,12 @@ snapshot of the JD — no re-scraping needed.
 | Naukri | Public search feed, no login | Opens a real Firefox window so the page can mint its own session token. |
 | Hirist | Public JSON search + SSR detail | Full JDs come from Hirist's own detail API; recency/location are filtered locally. |
 | LinkedIn | Guest feed; optional saved session | The guest feed is rate-limited aggressively. Requests are paced and a 429 stops the run with a clear message instead of retrying. JDs may be skipped when throttled. Sign in once for a saved session. |
-| Indeed | Public search in headless Firefox | Parses the inline results payload, with a DOM fallback. Posted dates and full JDs are included. |
+| Indeed | Public search via Firefox | Parses the inline results payload, with a DOM fallback. Posted dates and full JDs are included. |
 | Wellfound | Public `/role/r/<slug>` pages | Reads the `__NEXT_DATA__` listing/startup state and schema.org JD on detail pages. |
 | Demo | Bundled sample data | Deterministic 24-job walkthrough; never touches the network. |
 
 No adapter signs in on your behalf, stores credentials, solves CAPTCHAs, or
 submits an application.
-
 
 ## Stack
 
@@ -249,11 +248,12 @@ with no Playwright browser).
 
 ## Tests
 
-- Backend: 141 pytest cases covering date parsing, canonicalisation, scoring,
+- Backend: 143 pytest cases covering date parsing, canonicalisation, scoring,
   ingest/dedupe, Naukri/Hirist/LinkedIn/Indeed/Wellfound URL and response
   parsing, adapter pagination/dedupe/caps, the run manager, the applied-tracker
-  API (auto-entry, duplicate URLs, date validation, CSV, status reset), and an
-  end-to-end API + SSE test using the demo adapter.
+  API (auto-entry, duplicate URLs, date validation, CSV, status reset), the
+  manual-login manager, and an end-to-end API + SSE test using the demo
+  adapter.
 - Frontend: Vitest suite for form parameter building/validation and
   formatting helpers.
 

@@ -157,6 +157,15 @@ async def test_applied_tracker_flow(api_settings):
             remaining = (await client.get("/api/applications")).json()
             assert remaining["total"] == 1
 
+            linked = await client.post(
+                f"/api/applications/from-job/{jobs[1]['id']}"
+            )
+            assert linked.status_code == 200
+            assert linked.json()["source_job_id"] == jobs[1]["id"]
+            linked_detail = (await client.get(f"/api/jobs/{jobs[1]['id']}")).json()
+            assert linked_detail["status"] == "applied"
+            assert linked_detail["application_id"] == linked.json()["id"]
+
 
 async def test_application_updates_reject_conflicts(api_settings):
     app = create_app(api_settings)

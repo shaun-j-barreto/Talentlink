@@ -191,11 +191,6 @@ export const api = {
       body: JSON.stringify(patch),
     }),
 
-  trackJob: (jobId: number) =>
-    request<Application>(`/applications/from-job/${jobId}`, {
-      method: 'POST',
-    }),
-
   listApplications: (query: ApplicationFilters = {}) =>
     request<ApplicationsPage>(`/applications${applicationQuery(query)}`),
 

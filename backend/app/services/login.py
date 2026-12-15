@@ -4,6 +4,7 @@ import asyncio
 import logging
 from pathlib import Path
 
+from playwright.async_api import Error as PlaywrightError
 from playwright.async_api import async_playwright
 
 from ..config import Settings
@@ -128,7 +129,16 @@ class LoginManager:
                         asyncio.get_running_loop().time() + LOGIN_TIMEOUT_SECONDS
                     )
                     while asyncio.get_running_loop().time() < deadline:
-                        if await self._logged_in(context, platform):
+                        try:
+                            logged_in = await self._logged_in(context, platform)
+                        except PlaywrightError:
+                            self._states[platform] = "failed"
+                            self._messages[platform] = (
+                                "The login window closed before a session was "
+                                "saved. Try again."
+                            )
+                            return
+                        if logged_in:
                             await asyncio.sleep(2)
                             await context.storage_state(path=str(storage))
                             self._states[platform] = "saved"

@@ -282,6 +282,11 @@ function ApplicationEditor({
     >
       <div
         className="flex h-full w-full max-w-xl flex-col border-l border-border bg-background"
+        role="dialog"
+        aria-modal="true"
+        aria-label={
+          application ? 'Edit application' : 'Add application'
+        }
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-border px-4 py-3">

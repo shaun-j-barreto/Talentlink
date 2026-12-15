@@ -215,14 +215,6 @@ function useInvalidateApplications() {
   }
 }
 
-export function useTrackJob() {
-  const invalidate = useInvalidateApplications()
-  return useMutation({
-    mutationFn: (jobId: number) => api.trackJob(jobId),
-    onSuccess: invalidate,
-  })
-}
-
 export function useCreateApplication() {
   const invalidate = useInvalidateApplications()
   return useMutation({

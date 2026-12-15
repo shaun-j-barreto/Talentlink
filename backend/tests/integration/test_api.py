@@ -191,3 +191,8 @@ async def test_api_end_to_end(api_settings):
                 item for item in sessions if item["platform"] == "linkedin"
             )
             assert linkedin["login_state"] == "running"
+
+            cleared = await client.delete("/api/sessions/linkedin")
+            assert cleared.status_code == 204
+            unknown = await client.delete("/api/sessions/nope")
+            assert unknown.status_code == 404
