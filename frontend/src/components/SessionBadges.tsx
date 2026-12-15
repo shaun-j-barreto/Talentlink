@@ -17,6 +17,8 @@ export function SessionBadges() {
     >
       {items.slice(0, 6).map((item) => {
         const running = item.login_state === 'running'
+        const loggedIn = item.logged_in && !item.expired
+        const failed = item.login_state === 'failed'
         const saved = item.status === 'saved'
         return (
           <button
@@ -26,9 +28,13 @@ export function SessionBadges() {
             title={
               running
                 ? item.login_message ?? 'Waiting for you to sign in.'
-                : saved
-                  ? `${item.label}: session saved`
-                  : `${item.label}: click to sign in manually`
+                : loggedIn
+                  ? `${item.label}: signed in`
+                  : item.expired
+                    ? `${item.label}: session expired — sign in again`
+                    : saved
+                      ? `${item.label}: session saved`
+                      : `${item.label}: click to sign in manually`
             }
             onClick={() => {
               if (running) {
@@ -38,15 +44,15 @@ export function SessionBadges() {
                 )
                 return
               }
-              if (saved) {
+              if (loggedIn) {
                 pushToast(
-                  `${item.label} already has a saved session. Manage it in Settings → Portal sessions.`,
+                  `${item.label} is already signed in. Manage it in Settings → Portal sessions.`,
                   'info',
                 )
                 return
               }
               startLogin.mutate(
-                { platform: item.platform },
+                { platform: item.platform, force: saved },
                 {
                   onSuccess: (result) => {
                     pushToast(
@@ -70,9 +76,11 @@ export function SessionBadges() {
                 'h-1.5 w-1.5',
                 running
                   ? 'bg-amber-400'
-                  : saved
+                  : loggedIn
                     ? 'bg-emerald-400'
-                    : 'bg-border-strong',
+                    : failed || item.expired
+                      ? 'bg-rose-400'
+                      : 'bg-border-strong',
               )}
             />
             {item.label}

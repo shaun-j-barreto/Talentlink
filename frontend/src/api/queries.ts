@@ -67,6 +67,16 @@ export function useStartLogin() {
   })
 }
 
+export function useSaveSession() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (platform: string) => api.saveSession(platform),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.sessions })
+    },
+  })
+}
+
 export function useClearSession() {
   const queryClient = useQueryClient()
   return useMutation({

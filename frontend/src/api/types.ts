@@ -210,6 +210,12 @@ export interface SessionInfo {
   storage: string | null
   login_state: 'idle' | 'running' | 'saved' | 'failed'
   login_message: string | null
+  access: 'required' | 'optional' | 'none'
+  implemented: boolean
+  saved_at: string | null
+  expires_at: string | null
+  expired: boolean
+  logged_in: boolean
 }
 
 export interface ScoringWeights {

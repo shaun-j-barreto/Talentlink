@@ -115,20 +115,34 @@ pacing helps, but waiting or signing in once is the reliable fix.
 ## Manual login and sessions
 
 LinkedIn works from its public guest feed, but a saved sign-in raises the
-limits and makes job descriptions reliable. Other portals may ask for a session
-later; the flow is the same.
+limits and makes job descriptions reliable. The other portals work without an
+account too; signing in there is optional and can improve limits or content.
 
-- Click the portal badge in the header, or **Sign in** under
-  **Settings → Portal sessions**.
-- A normal Firefox window opens. Sign in **yourself**; TalentLink watches only
-  for the platform's session cookie.
-- When the cookie appears, the resulting browser state is written to
-  `data/sessions/<platform>.json` and the window closes. Nothing else about the
-  sign-in is captured.
+The **Portal sessions** panel appears on the start screen and in Settings. It
+lists every implemented portal and its current state:
+
+- **Signed in** — a session is saved and its auth cookie has not expired.
+- **Session saved · not verified** — state is saved, but the portal does not
+  expose a cookie TalentLink can check.
+- **Session expired** or **Sign-in failed** — sign in again.
+- **Not signed in** — the public adapter still works.
+
+Each row has **Sign in / Refresh sign-in** and **Clear**. While the login window
+is open, the row shows **Save session** and **Cancel**:
+
+- A normal Firefox window opens. Sign in **yourself**.
+- For LinkedIn, the session saves automatically as soon as its `li_at` cookie
+  appears. For portals without a known auth cookie, press **Save session** after
+  you finish signing in.
+- The resulting browser state is written to `data/sessions/<platform>.json`
+  (plus a small `.meta.json` marker) and the window closes. Nothing else about
+  the sign-in is captured.
 - **Clear** deletes the saved state so the next request is anonymous again.
 
-No password, OTP, or credential ever reaches TalentLink. The window is headed by
-design: there is no headless login path.
+Saved sessions are reused automatically by every future search; the panel is
+for visibility and control, not a per-run prompt. No password, OTP, or
+credential ever reaches TalentLink. The window is headed by design: there is no
+headless login path.
 
 ## Applied tracker
 
@@ -248,12 +262,12 @@ with no Playwright browser).
 
 ## Tests
 
-- Backend: 143 pytest cases covering date parsing, canonicalisation, scoring,
+- Backend: 149 pytest cases covering date parsing, canonicalisation, scoring,
   ingest/dedupe, Naukri/Hirist/LinkedIn/Indeed/Wellfound URL and response
   parsing, adapter pagination/dedupe/caps, the run manager, the applied-tracker
-  API (auto-entry, duplicate URLs, date validation, CSV, status reset), the
-  manual-login manager, and an end-to-end API + SSE test using the demo
-  adapter.
+  API (auto-entry, duplicate URLs, date validation, CSV, status reset), manual
+  login and session-status detection, and an end-to-end API + SSE test using
+  the demo adapter.
 - Frontend: Vitest suite for form parameter building/validation and
   formatting helpers.
 

@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+from typing import Literal
+
 from fastapi import APIRouter, HTTPException, Request
 
 from ..platforms import PLATFORM_BY_ID, PLATFORM_INFOS
 from ..schemas import SessionOut
-from ..services.sessions import session_storage
+from ..services.sessions import session_state
 
 router = APIRouter(prefix="/sessions", tags=["sessions"])
 
@@ -13,18 +15,29 @@ def _session_out(request: Request, platform: str) -> SessionOut:
     info = PLATFORM_BY_ID[platform]
     settings = request.app.state.settings
     logins = request.app.state.logins
-    status, storage = session_storage(settings, platform)
+    implemented = platform in request.app.state.adapters
+    access: Literal["required", "optional", "none"] = "none"
+    if not info.dev_only and info.login_url:
+        access = "required" if info.requires_login else "optional"
+
+    state = session_state(settings, platform)
     login_state, login_message = logins.state(platform)
     if login_state in ("idle", "saved"):
-        login_state = "saved" if status == "saved" else "idle"
+        login_state = "saved" if state.status == "saved" else "idle"
     return SessionOut(
         platform=info.id,
         label=info.label,
-        status=status,  # type: ignore[arg-type]
+        status=state.status,
         requires_login=info.requires_login,
-        storage=storage,
+        storage=state.storage,
         login_state=login_state,  # type: ignore[arg-type]
         login_message=login_message,
+        access=access,
+        implemented=implemented,
+        saved_at=state.saved_at,
+        expires_at=state.expires_at,
+        expired=state.expired,
+        logged_in=state.logged_in,
     )
 
 
@@ -56,25 +69,51 @@ async def start_login(
 
     logins = request.app.state.logins
     settings = request.app.state.settings
-    status, _storage = session_storage(settings, platform)
+    state = session_state(settings, platform)
     running, _ = logins.state(platform)
-    if status == "saved" and not force and running != "running":
+    if state.status == "saved" and not force and running != "running":
         return {
             "status": "saved",
             "message": f"{info.label} already has a saved session.",
         }
-    state = logins.start(platform, info.login_url)
-    if state == "running":
+    result = logins.start(platform, info.login_url)
+    if result == "running":
         return {
             "status": "running",
             "message": (
-                "A Firefox window opened. Sign in there; it closes "
-                "automatically once the session is saved."
+                "A Firefox window opened. Sign in there; the session saves "
+                "automatically when the login cookie appears, or press "
+                "\"Save session\" in TalentLink."
             ),
         }
     return {
-        "status": state,
-        "message": logins.state(platform)[1] or "Could not start the login.",
+        "status": result,
+        "message": logins.state(platform)[1]
+        or "Could not start the login.",
+    }
+
+
+@router.post("/{platform}/save")
+async def save_session(platform: str, request: Request) -> dict[str, str]:
+    """Save the session from an open login window.
+
+    Some portals do not expose a cookie we can watch for. The user signs in,
+    then presses this to store the current browser state.
+    """
+
+    info = PLATFORM_BY_ID.get(platform)
+    if info is None:
+        raise HTTPException(status_code=404, detail="Unknown platform")
+    if info.dev_only:
+        raise HTTPException(status_code=400, detail="The demo platform has no login")
+    if not request.app.state.logins.request_save(platform):
+        raise HTTPException(
+            status_code=409,
+            detail="No login window is open for this platform.",
+        )
+    return {
+        "status": "saving",
+        "message": "Saving the current browser session…",
     }
 
 

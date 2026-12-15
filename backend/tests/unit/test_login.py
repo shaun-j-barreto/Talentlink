@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from typing import Any
 
 from app.config import Settings
@@ -27,6 +28,19 @@ async def test_logged_in_detects_platform_cookie(tmp_path):
 
     anonymous = FakeContext([{"name": "lang", "value": "v=2"}])
     assert await login._logged_in(anonymous, "linkedin") is False
+
+    # Platforms without a known auth cookie rely on a manual "Save session".
+    other = FakeContext([{"name": "anything", "value": "value"}])
+    assert await login._logged_in(other, "naukri") is False
+
+
+def test_request_save_needs_an_open_window(tmp_path):
+    login = manager(tmp_path)
+    assert login.request_save("linkedin") is False
+
+    login._save_events["linkedin"] = asyncio.Event()
+    assert login.request_save("linkedin") is True
+    assert login._save_events["linkedin"].is_set()
 
 
 async def test_clear_removes_saved_state(tmp_path):

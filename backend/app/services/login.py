@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 from pathlib import Path
 
@@ -8,16 +9,13 @@ from playwright.async_api import Error as PlaywrightError
 from playwright.async_api import async_playwright
 
 from ..config import Settings
+from ..utils import utc_now_iso
+from .sessions import AUTH_COOKIES, meta_path
 
 logger = logging.getLogger(__name__)
 
-# Cookies that only appear after a successful interactive sign-in.
-LOGIN_COOKIES: dict[str, tuple[str, ...]] = {
-    "linkedin": ("li_at",),
-    "indeed": ("SHOE", "PPID", "SOCK"),
-    "glassdoor": ("GSESSIONID", "gdsid"),
-    "wellfound": ("_wellfound_session", "session"),
-}
+# Kept for callers/tests that imported the historical name.
+LOGIN_COOKIES = AUTH_COOKIES
 
 LOGIN_TIMEOUT_SECONDS = 300
 
@@ -27,7 +25,7 @@ class LoginManager:
 
     No credentials are captured. The user signs in inside a normal Firefox
     window; only the resulting cookies/local storage are written to the
-    platform's session file so future searches can reuse them.
+    platform's session file so future searches can reuse it.
     """
 
     def __init__(self, settings: Settings):
@@ -35,6 +33,7 @@ class LoginManager:
         self._states: dict[str, str] = {}
         self._messages: dict[str, str | None] = {}
         self._tasks: dict[str, asyncio.Task[None]] = {}
+        self._save_events: dict[str, asyncio.Event] = {}
 
     def state(self, platform: str) -> tuple[str, str | None]:
         task = self._tasks.get(platform)
@@ -55,26 +54,36 @@ class LoginManager:
             return "failed"
         self._states[platform] = "running"
         self._messages[platform] = (
-            "A Firefox window opened. Sign in there; the window closes when "
-            "the session is saved."
+            "A Firefox window opened. Sign in there; the session saves "
+            "automatically when the login cookie appears, or press "
+            "\"Save session\" in TalentLink."
         )
+        self._save_events[platform] = asyncio.Event()
         self._tasks[platform] = asyncio.create_task(
             self._run(platform, login_url)
         )
         return "running"
+
+    def request_save(self, platform: str) -> bool:
+        event = self._save_events.get(platform)
+        if event is None:
+            return False
+        event.set()
+        return True
 
     def clear(self, platform: str) -> bool:
         task = self._tasks.get(platform)
         if task is not None and not task.done():
             task.cancel()
         self._tasks.pop(platform, None)
+        self._save_events.pop(platform, None)
         self._states.pop(platform, None)
         self._messages.pop(platform, None)
-        path = self.storage_path(platform)
         removed = False
-        if path.is_file():
-            path.unlink(missing_ok=True)
-            removed = True
+        for path in (self.storage_path(platform), meta_path(self._settings, platform)):
+            if path.is_file():
+                path.unlink(missing_ok=True)
+                removed = True
         profile = self._settings.profiles_dir / platform
         if profile.is_dir():
             for child in profile.iterdir():
@@ -103,8 +112,19 @@ class LoginManager:
             await task
         return self.state(platform)
 
+    def _write_meta(self, platform: str, method: str) -> None:
+        path = meta_path(self._settings, platform)
+        payload = {"saved_at": utc_now_iso(), "method": method}
+        try:
+            path.write_text(
+                json.dumps(payload, ensure_ascii=False), encoding="utf-8"
+            )
+        except OSError:  # pragma: no cover - best effort
+            logger.debug("writing session metadata failed", exc_info=True)
+
     async def _run(self, platform: str, login_url: str) -> None:
         storage = self.storage_path(platform)
+        save_event = self._save_events[platform]
         try:
             async with async_playwright() as playwright:
                 browser = await playwright.firefox.launch(
@@ -130,7 +150,7 @@ class LoginManager:
                     )
                     while asyncio.get_running_loop().time() < deadline:
                         try:
-                            logged_in = await self._logged_in(context, platform)
+                            detected = await self._logged_in(context, platform)
                         except PlaywrightError:
                             self._states[platform] = "failed"
                             self._messages[platform] = (
@@ -138,9 +158,13 @@ class LoginManager:
                                 "saved. Try again."
                             )
                             return
-                        if logged_in:
+                        if detected or save_event.is_set():
                             await asyncio.sleep(2)
                             await context.storage_state(path=str(storage))
+                            self._write_meta(
+                                platform,
+                                "cookie" if detected else "manual",
+                            )
                             self._states[platform] = "saved"
                             self._messages[platform] = (
                                 "Session saved. Future searches will reuse it."
@@ -170,14 +194,15 @@ class LoginManager:
 
     async def _logged_in(self, context, platform: str) -> bool:
         cookies = await context.cookies()
-        wanted = {name.casefold() for name in LOGIN_COOKIES.get(platform, ())}
-        for cookie in cookies:
-            name = str(cookie.get("name") or "").casefold()
-            if wanted and name in wanted:
-                return True
-            if not wanted and name and cookie.get("value"):
-                return True
-        return False
+        wanted = {name.casefold() for name in AUTH_COOKIES.get(platform, ())}
+        if not wanted:
+            # Unknown cookie: rely on the user pressing "Save session".
+            return False
+        return any(
+            str(cookie.get("name") or "").casefold() in wanted
+            and cookie.get("value")
+            for cookie in cookies
+        )
 
 
 __all__ = ["LoginManager", "LOGIN_COOKIES"]

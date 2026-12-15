@@ -420,6 +420,12 @@ class SessionOut(BaseModel):
     storage: str | None = None
     login_state: Literal["idle", "running", "saved", "failed"] = "idle"
     login_message: str | None = None
+    access: Literal["required", "optional", "none"] = "none"
+    implemented: bool = False
+    saved_at: str | None = None
+    expires_at: str | None = None
+    expired: bool = False
+    logged_in: bool = False
 
 
 class ScoringWeights(BaseModel):

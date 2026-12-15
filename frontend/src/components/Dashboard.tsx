@@ -26,6 +26,7 @@ import { Button } from '@/components/ui/button'
 import { formatRecency } from '@/lib/format'
 import { useUiStore } from '@/stores/ui'
 import { JobDetail } from './JobDetail'
+import { PortalSessions } from './PortalSessions'
 import { ResultsList } from './ResultsList'
 import { RunProgress } from './RunProgress'
 import { SearchForm, formFromParams } from './SearchForm'
@@ -253,6 +254,7 @@ export function Dashboard() {
               busy={create.isPending}
               onSubmit={handleSubmit}
             />
+            <PortalSessions />
             {!activeSearchId ? <IntroPanel /> : null}
             {activeSearchId && showForm ? (
               <div className="flex justify-end">

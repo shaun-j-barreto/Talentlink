@@ -191,6 +191,28 @@ async def test_api_end_to_end(api_settings):
                 item for item in sessions if item["platform"] == "linkedin"
             )
             assert linkedin["login_state"] == "running"
+            assert linkedin["access"] == "required"
+            # Browser adapters are disabled in this test app.
+            assert linkedin["implemented"] is False
+            assert linkedin["logged_in"] is False
+            assert linkedin["saved_at"] is None
+            hirist = next(
+                item for item in sessions if item["platform"] == "hirist"
+            )
+            assert hirist["access"] == "optional"
+            glassdoor = next(
+                item for item in sessions if item["platform"] == "glassdoor"
+            )
+            assert glassdoor["implemented"] is False
+            assert glassdoor["access"] == "optional"
+
+            no_window = await client.post("/api/sessions/linkedin/save")
+            assert no_window.status_code == 409
+
+            app.state.logins.request_save = lambda platform: True
+            saving = await client.post("/api/sessions/linkedin/save")
+            assert saving.status_code == 200
+            assert saving.json()["status"] == "saving"
 
             cleared = await client.delete("/api/sessions/linkedin")
             assert cleared.status_code == 204

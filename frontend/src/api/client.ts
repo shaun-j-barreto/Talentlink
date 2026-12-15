@@ -138,6 +138,12 @@ export const api = {
       { method: 'POST' },
     ),
 
+  saveSession: (platform: string) =>
+    request<{ status: string; message?: string }>(
+      `/sessions/${platform}/save`,
+      { method: 'POST' },
+    ),
+
   clearSession: (platform: string) =>
     request<void>(`/sessions/${platform}`, { method: 'DELETE' }),
 
