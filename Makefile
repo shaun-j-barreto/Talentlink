@@ -21,7 +21,7 @@ help:
 	@echo "  make dev-web    Run the Vite dev server"
 	@echo "  make check      Show database status"
 	@echo "  make platforms  List supported platforms"
-	@echo "  make login P=linkedin   Manual login (M4)"
+	@echo "  make login P=linkedin   Open a headed window for manual sign-in"
 	@echo "  make browsers   Install the Playwright Firefox build (once)"
 	@echo "  make clean      Remove build output and caches"
 

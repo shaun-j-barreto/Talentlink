@@ -11,6 +11,7 @@ from .schemas import DaysRecency, SearchParams
 from .scrapers import BrowserManager, build_adapters
 from .scrapers.errors import AdapterError
 from .scrapers.protocol import AdapterContext
+from .services.login import LoginManager
 
 
 def _login(platform: str) -> int:
@@ -18,11 +19,23 @@ def _login(platform: str) -> int:
     if info is None:
         print(f"Unknown platform: {platform}")
         return 2
+    if info.dev_only:
+        print(f"{info.label} has no login.")
+        return 2
+    settings = get_settings()
+    settings.ensure_dirs()
+    manager = LoginManager(settings)
+
+    async def run() -> tuple[str, str | None]:
+        return await manager.login(platform, info.login_url)
+
     print(
-        f"Manual login for {info.label} is part of M4. It will open a headed "
-        "Firefox window so you can sign in yourself; no passwords are stored."
+        f"Opening a Firefox window for {info.label}. Sign in there; the "
+        "window closes when the session is saved. No password is stored."
     )
-    return 1
+    state, message = asyncio.run(run())
+    print(message or f"Login state: {state}")
+    return 0 if state == "saved" else 1
 
 
 def _platforms() -> int:

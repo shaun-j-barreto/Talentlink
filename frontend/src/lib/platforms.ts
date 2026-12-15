@@ -50,6 +50,21 @@ export const PLATFORM_STYLES: Record<string, PlatformStyle> = {
     badge: 'border-border-strong bg-muted text-muted-foreground',
     dot: 'bg-border-strong',
   },
+  company: {
+    label: 'Company site',
+    badge: 'border-border-strong bg-muted text-muted-foreground',
+    dot: 'bg-border-strong',
+  },
+  referral: {
+    label: 'Referral',
+    badge: 'border-emerald-900 bg-emerald-950/40 text-emerald-300',
+    dot: 'bg-emerald-400',
+  },
+  other: {
+    label: 'Other',
+    badge: 'border-border-strong bg-muted text-muted-foreground',
+    dot: 'bg-border-strong',
+  },
 }
 
 export function platformStyle(id: string): PlatformStyle {

@@ -129,7 +129,7 @@ def canonicalize(
         if match:
             segment = match.group(1).strip("/")
             job_id = _digits(external_id) or _digits(segment)
-            return f"https://www.hirist.tech/j/{segment}", job_id
+            return f"https://www.hirist.com/j/{segment}", job_id
         return _generic(url), _digits(external_id)
 
     if platform == "glassdoor":

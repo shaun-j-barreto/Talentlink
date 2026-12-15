@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 
-export type View = 'dashboard' | 'settings'
+export type View = 'dashboard' | 'applied' | 'settings'
 export type ToastTone = 'info' | 'success' | 'error'
 
 export interface Toast {

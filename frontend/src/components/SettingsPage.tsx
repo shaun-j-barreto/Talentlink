@@ -3,9 +3,12 @@ import { RotateCcw, Save, ShieldCheck } from 'lucide-react'
 
 import {
   useAppSettings,
+  useClearSession,
   usePlatforms,
   useResetSettings,
   useSaveSettings,
+  useSessions,
+  useStartLogin,
 } from '@/api/queries'
 import type { AppSettings, JdMode, Recency } from '@/api/types'
 import { Badge } from '@/components/ui/badge'
@@ -121,6 +124,109 @@ function WeightInput({
         </span>
       </div>
     </div>
+  )
+}
+
+function PortalSessions() {
+  const sessions = useSessions()
+  const start = useStartLogin()
+  const clear = useClearSession()
+  const pushToast = useUiStore((state) => state.pushToast)
+  const items = (sessions.data ?? []).filter((item) => item.requires_login)
+
+  if (items.length === 0) return null
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Portal sessions</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-2">
+        <p className="text-[10px] leading-relaxed text-muted-foreground">
+          Sign in yourself in the Firefox window. TalentLink stores only the
+          resulting browser session, never a password, and never signs in for
+          you.
+        </p>
+        {items.map((item) => {
+          const running = item.login_state === 'running'
+          const saved = item.status === 'saved'
+          return (
+            <div
+              key={item.platform}
+              className="flex flex-wrap items-center gap-2 border border-border px-3 py-2"
+            >
+              <span
+                className={cn(
+                  'h-1.5 w-1.5',
+                  running
+                    ? 'bg-amber-400'
+                    : saved
+                      ? 'bg-emerald-400'
+                      : 'bg-border-strong',
+                )}
+              />
+              <span className="text-xs font-medium text-foreground">
+                {item.label}
+              </span>
+              <span className="text-[10px] text-muted-foreground">
+                {running
+                  ? item.login_message ?? 'Waiting for sign-in…'
+                  : saved
+                    ? 'Session saved'
+                    : 'No saved session'}
+              </span>
+              <div className="ml-auto flex items-center gap-1">
+                <Button
+                  size="sm"
+                  variant={saved ? 'outline' : 'default'}
+                  disabled={running || start.isPending}
+                  onClick={() =>
+                    start.mutate(
+                      { platform: item.platform, force: saved },
+                      {
+                        onSuccess: (result) =>
+                          pushToast(
+                            result.message ??
+                              `Sign in to ${item.label} in the Firefox window.`,
+                            result.status === 'failed' ? 'error' : 'info',
+                          ),
+                        onError: () =>
+                          pushToast(
+                            `Could not start the ${item.label} login.`,
+                            'error',
+                          ),
+                      },
+                    )
+                  }
+                >
+                  {running ? 'Waiting…' : saved ? 'Refresh sign-in' : 'Sign in'}
+                </Button>
+                {saved || item.login_state === 'failed' ? (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={running || clear.isPending}
+                    onClick={() =>
+                      clear.mutate(item.platform, {
+                        onSuccess: () =>
+                          pushToast(`${item.label} session cleared.`, 'info'),
+                        onError: () =>
+                          pushToast(
+                            `Could not clear the ${item.label} session.`,
+                            'error',
+                          ),
+                      })
+                    }
+                  >
+                    Clear
+                  </Button>
+                ) : null}
+              </div>
+            </div>
+          )
+        })}
+      </CardContent>
+    </Card>
   )
 }
 
@@ -439,6 +545,8 @@ function SettingsEditor({ initial }: { initial: AppSettings }) {
           </label>
         </CardContent>
       </Card>
+
+      <PortalSessions />
 
       <Card>
         <CardHeader>

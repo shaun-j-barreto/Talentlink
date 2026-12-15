@@ -47,7 +47,7 @@ from app.services.canonical import canonicalize, dedupe_key
         (
             "hirist",
             "https://www.hirist.tech/j/devops-engineer-12345?ref=listing",
-            "https://www.hirist.tech/j/devops-engineer-12345",
+            "https://www.hirist.com/j/devops-engineer-12345",
             "12345",
         ),
         (

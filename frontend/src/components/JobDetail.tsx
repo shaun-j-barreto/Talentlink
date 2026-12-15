@@ -79,6 +79,7 @@ function DetailBody({
   searchId: string | null
 }) {
   const pushToast = useUiStore((state) => state.pushToast)
+  const setView = useUiStore((state) => state.setView)
   const patch = usePatchJob()
   const fetchJd = useFetchJd()
   const [notes, setNotes] = useState(job.notes ?? '')
@@ -98,7 +99,7 @@ function DetailBody({
             status === 'saved'
               ? 'Saved to your list.'
               : status === 'applied'
-                ? 'Marked as applied.'
+                ? 'Marked as applied and added to your tracker.'
                 : status === 'hidden'
                   ? 'Hidden from the current list.'
                   : status === 'new'
@@ -212,13 +213,24 @@ function DetailBody({
             {job.status === 'saved' ? 'Saved' : 'Save'}
           </Button>
           <Button
-            variant="secondary"
+            variant={job.application_id ? 'default' : 'secondary'}
             size="sm"
-            onClick={() => setStatus('applied')}
-            disabled={patch.isPending || job.status === 'applied'}
+            onClick={() => {
+              if (job.application_id) {
+                setView('applied')
+              } else {
+                setStatus('applied')
+              }
+            }}
+            disabled={patch.isPending}
+            title={
+              job.application_id
+                ? 'Open the applied tracker'
+                : 'Mark the job applied and add it to the tracker'
+            }
           >
             <CheckCircle2 className="h-3 w-3" />
-            Applied
+            {job.application_id ? 'Tracked' : 'Applied'}
           </Button>
           <Button
             variant="secondary"

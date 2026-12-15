@@ -4,17 +4,25 @@ from ..config import Settings
 from .base import RawJob
 from .browser import BrowserManager
 from .fake import FakeAdapter
+from .hirist import HiristAdapter
+from .indeed import IndeedAdapter
+from .linkedin import LinkedInAdapter
 from .naukri import NaukriAdapter
 from .protocol import AdapterContext, PlatformAdapter, ProgressCallback
+from .wellfound import WellfoundAdapter
 
 __all__ = [
     "AdapterContext",
     "BrowserManager",
     "FakeAdapter",
+    "HiristAdapter",
+    "IndeedAdapter",
+    "LinkedInAdapter",
     "NaukriAdapter",
     "PlatformAdapter",
     "ProgressCallback",
     "RawJob",
+    "WellfoundAdapter",
     "build_adapters",
 ]
 
@@ -37,4 +45,8 @@ def build_adapters(
     if settings.enable_browser_adapters:
         manager = browser or BrowserManager(settings)
         adapters["naukri"] = NaukriAdapter(manager)
+        adapters["hirist"] = HiristAdapter(manager)
+        adapters["linkedin"] = LinkedInAdapter(manager)
+        adapters["indeed"] = IndeedAdapter(manager)
+        adapters["wellfound"] = WellfoundAdapter(manager)
     return adapters

@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..db import get_session
-from ..models import Job, JobState, SearchResult
+from ..models import Application, Job, JobState, SearchResult
 from ..schemas import JobDetail, JobPatch, JobStateOut
+from ..services.applications import track_job
 from ..services.read_models import job_to_detail
 from ..utils import utc_now_iso
 
@@ -19,7 +21,10 @@ async def _detail(
     result = None
     if search_id:
         result = await session.get(SearchResult, (search_id, job.id))
-    return job_to_detail(job, result, state)
+    application = await session.scalar(
+        select(Application.id).where(Application.source_job_id == job.id)
+    )
+    return job_to_detail(job, result, state, application_id=application)
 
 
 @router.get("/{job_id}", response_model=JobDetail)
@@ -78,6 +83,10 @@ async def patch_job(
 
     state.updated_at = utc_now_iso()
     session.add(state)
+
+    if changes.get("status") == "applied":
+        await track_job(session, job, applied_at=state.applied_at)
+
     await session.commit()
     await session.refresh(state)
     return JobStateOut(

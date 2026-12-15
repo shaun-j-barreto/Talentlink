@@ -8,6 +8,8 @@ import {
 import { api } from './client'
 import type {
   AppSettings,
+  ApplicationFilters,
+  ApplicationInput,
   JobQuery,
   JobStatus,
   SearchParams,
@@ -22,6 +24,9 @@ export const queryKeys = {
   jobs: (id: string, query: JobQuery) => ['jobs', id, query] as const,
   job: (id: number, searchId?: string | null) =>
     ['job', id, searchId ?? null] as const,
+  applications: (query: ApplicationFilters) =>
+    ['applications', query] as const,
+  applicationSummary: ['applications', 'summary'] as const,
 }
 
 export function usePlatforms() {
@@ -36,7 +41,39 @@ export function useSessions() {
   return useQuery({
     queryKey: queryKeys.sessions,
     queryFn: api.sessions,
-    staleTime: 30_000,
+    staleTime: 5_000,
+    refetchInterval: (query) =>
+      (query.state.data ?? []).some(
+        (item) => item.login_state === 'running',
+      )
+        ? 2_000
+        : false,
+  })
+}
+
+export function useStartLogin() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({
+      platform,
+      force = false,
+    }: {
+      platform: string
+      force?: boolean
+    }) => api.startLogin(platform, force),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.sessions })
+    },
+  })
+}
+
+export function useClearSession() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (platform: string) => api.clearSession(platform),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.sessions })
+    },
   })
 }
 
@@ -131,6 +168,7 @@ export function usePatchJob() {
     onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: ['job', variables.jobId] })
       queryClient.invalidateQueries({ queryKey: ['jobs'] })
+      queryClient.invalidateQueries({ queryKey: ['applications'] })
     },
   })
 }
@@ -149,6 +187,69 @@ export function useFetchJd() {
       queryClient.setQueryData(queryKeys.job(data.id, null), data)
       queryClient.invalidateQueries({ queryKey: ['job', data.id] })
     },
+  })
+}
+
+export function useApplications(filters: ApplicationFilters) {
+  return useQuery({
+    queryKey: queryKeys.applications(filters),
+    queryFn: () => api.listApplications(filters),
+    staleTime: 5_000,
+  })
+}
+
+export function useApplicationSummary() {
+  return useQuery({
+    queryKey: queryKeys.applicationSummary,
+    queryFn: api.applicationSummary,
+    staleTime: 5_000,
+  })
+}
+
+function useInvalidateApplications() {
+  const queryClient = useQueryClient()
+  return () => {
+    queryClient.invalidateQueries({ queryKey: ['applications'] })
+    queryClient.invalidateQueries({ queryKey: ['jobs'] })
+    queryClient.invalidateQueries({ queryKey: ['job'] })
+  }
+}
+
+export function useTrackJob() {
+  const invalidate = useInvalidateApplications()
+  return useMutation({
+    mutationFn: (jobId: number) => api.trackJob(jobId),
+    onSuccess: invalidate,
+  })
+}
+
+export function useCreateApplication() {
+  const invalidate = useInvalidateApplications()
+  return useMutation({
+    mutationFn: (payload: ApplicationInput) => api.createApplication(payload),
+    onSuccess: invalidate,
+  })
+}
+
+export function useUpdateApplication() {
+  const invalidate = useInvalidateApplications()
+  return useMutation({
+    mutationFn: ({
+      id,
+      patch,
+    }: {
+      id: number
+      patch: Partial<ApplicationInput>
+    }) => api.updateApplication(id, patch),
+    onSuccess: invalidate,
+  })
+}
+
+export function useDeleteApplication() {
+  const invalidate = useInvalidateApplications()
+  return useMutation({
+    mutationFn: (id: number) => api.deleteApplication(id),
+    onSuccess: invalidate,
   })
 }
 

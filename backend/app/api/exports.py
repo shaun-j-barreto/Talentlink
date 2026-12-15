@@ -9,7 +9,12 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..db import get_session
-from ..models import Search
+from ..models import Application, Search
+from ..services.applications import (
+    ApplicationFilters,
+    applications_statement,
+    order_applications,
+)
 from ..services.dates import timezone_for
 from ..services.job_query import jobs_statement, order_jobs
 from ..utils import utcnow
@@ -143,6 +148,88 @@ async def export_jobs(
         media_type="text/csv; charset=utf-8",
         headers={
             "Content-Disposition": f'attachment; filename="{filename}"',
+            "Cache-Control": "no-store",
+        },
+    )
+
+
+@router.get("/applications")
+async def export_applications(
+    q: str | None = None,
+    stage: str | None = None,
+    platform: str | None = None,
+    applied_from: date | None = None,
+    applied_to: date | None = None,
+    follow_up_due: bool | None = None,
+    sort: Literal["newest", "oldest", "company", "follow_up"] = "newest",
+    session: AsyncSession = Depends(get_session),
+) -> Response:
+    if applied_from and applied_to and applied_to < applied_from:
+        raise HTTPException(
+            status_code=400,
+            detail="The end date must be on or after the start date.",
+        )
+    filters = ApplicationFilters(
+        q=q,
+        stage=stage,
+        platform=platform,
+        applied_from=applied_from,
+        applied_to=applied_to,
+        follow_up_due=follow_up_due,
+        sort=sort,
+    )
+    statement = order_applications(
+        applications_statement(filters, date.today()), sort
+    ).limit(5000)
+    rows = list(await session.scalars(statement))
+
+    buffer = io.StringIO()
+    writer = csv.writer(buffer, lineterminator="\n")
+    writer.writerow(
+        [
+            "platform",
+            "title",
+            "company",
+            "location",
+            "salary",
+            "work_mode",
+            "employment_type",
+            "experience",
+            "applied_at",
+            "stage",
+            "follow_up_at",
+            "contact",
+            "job_url",
+            "notes",
+            "jd_text",
+        ]
+    )
+    for application in rows:
+        writer.writerow(
+            [
+                _safe_cell(application.platform),
+                _safe_cell(application.title),
+                _safe_cell(application.company),
+                _safe_cell(application.location),
+                _safe_cell(application.salary),
+                _safe_cell(application.work_mode),
+                _safe_cell(application.employment_type),
+                _safe_cell(application.experience_text),
+                _safe_cell(application.applied_at),
+                _safe_cell(application.stage),
+                _safe_cell(application.follow_up_at),
+                _safe_cell(application.contact),
+                _safe_cell(application.job_url),
+                _safe_cell(application.notes),
+                _safe_cell(application.jd_text),
+            ]
+        )
+
+    return Response(
+        content=buffer.getvalue(),
+        media_type="text/csv; charset=utf-8",
+        headers={
+            "Content-Disposition": 'attachment; filename="talentlink-applications.csv"',
             "Cache-Control": "no-store",
         },
     )

@@ -128,6 +128,50 @@ class JobState(Base):
     updated_at: Mapped[str] = mapped_column(String(32), nullable=False, default=utc_now_iso)
 
 
+class Application(Base):
+    """A job the user applied to, tracked independently of searches.
+
+    ``source_job_id`` links entries created from a search result. Manual
+    entries leave it empty, so the tracker keeps working even if the original
+    search is deleted.
+    """
+
+    __tablename__ = "applications"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    source_job_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("jobs.id", ondelete="SET NULL"), unique=True
+    )
+    title: Mapped[str] = mapped_column(Text, nullable=False)
+    company: Mapped[str | None] = mapped_column(Text)
+    platform: Mapped[str] = mapped_column(String(32), nullable=False, default="other")
+    job_url: Mapped[str | None] = mapped_column(Text, unique=True)
+    location: Mapped[str | None] = mapped_column(Text)
+    salary: Mapped[str | None] = mapped_column(Text)
+    work_mode: Mapped[str | None] = mapped_column(String(16))
+    employment_type: Mapped[str | None] = mapped_column(String(64))
+    experience_text: Mapped[str | None] = mapped_column(String(128))
+    jd_text: Mapped[str | None] = mapped_column(Text)
+    applied_at: Mapped[str] = mapped_column(String(10), nullable=False)
+    stage: Mapped[str] = mapped_column(String(16), nullable=False, default="applied")
+    follow_up_at: Mapped[str | None] = mapped_column(String(10))
+    contact: Mapped[str | None] = mapped_column(Text)
+    notes: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[str] = mapped_column(
+        String(32), nullable=False, default=utc_now_iso
+    )
+    updated_at: Mapped[str] = mapped_column(
+        String(32), nullable=False, default=utc_now_iso
+    )
+
+    __table_args__ = (
+        Index("ix_applications_applied_at", "applied_at"),
+        Index("ix_applications_stage", "stage"),
+        Index("ix_applications_platform", "platform"),
+        Index("ix_applications_follow_up_at", "follow_up_at"),
+    )
+
+
 class AppSetting(Base):
     __tablename__ = "settings"
 

@@ -1,5 +1,10 @@
 import type {
   AppSettings,
+  Application,
+  ApplicationFilters,
+  ApplicationInput,
+  ApplicationSummary,
+  ApplicationsPage,
   JobDetail,
   JobQuery,
   JobStateOut,
@@ -105,6 +110,20 @@ function jobQuery(query: JobQuery): string {
   })
 }
 
+function applicationQuery(query: ApplicationFilters): string {
+  return queryString({
+    q: query.q,
+    stage: query.stage,
+    platform: query.platform,
+    applied_from: query.applied_from,
+    applied_to: query.applied_to,
+    follow_up_due: query.follow_up_due,
+    sort: query.sort,
+    limit: query.limit,
+    offset: query.offset,
+  })
+}
+
 export const api = {
   health: () =>
     request<{ status: string; version: string; timezone: string }>('/health'),
@@ -112,6 +131,15 @@ export const api = {
   platforms: () => request<PlatformInfo[]>('/platforms'),
 
   sessions: () => request<SessionInfo[]>('/sessions'),
+
+  startLogin: (platform: string, force = false) =>
+    request<{ status: string; message?: string }>(
+      `/sessions/${platform}/login${force ? '?force=true' : ''}`,
+      { method: 'POST' },
+    ),
+
+  clearSession: (platform: string) =>
+    request<void>(`/sessions/${platform}`, { method: 'DELETE' }),
 
   getSettings: () => request<AppSettings>('/settings'),
 
@@ -162,6 +190,35 @@ export const api = {
       method: 'PATCH',
       body: JSON.stringify(patch),
     }),
+
+  trackJob: (jobId: number) =>
+    request<Application>(`/applications/from-job/${jobId}`, {
+      method: 'POST',
+    }),
+
+  listApplications: (query: ApplicationFilters = {}) =>
+    request<ApplicationsPage>(`/applications${applicationQuery(query)}`),
+
+  applicationSummary: () =>
+    request<ApplicationSummary>('/applications/summary'),
+
+  createApplication: (payload: ApplicationInput) =>
+    request<Application>('/applications', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  updateApplication: (id: number, payload: Partial<ApplicationInput>) =>
+    request<Application>(`/applications/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+
+  deleteApplication: (id: number) =>
+    request<void>(`/applications/${id}`, { method: 'DELETE' }),
+
+  applicationsExportUrl: (query: ApplicationFilters = {}) =>
+    `/api/export/applications${applicationQuery(query)}`,
 
   exportUrl: (searchId: string, extra: Record<string, string> = {}) =>
     `${BASE}/export${queryString({ search_id: searchId, ...extra })}`,

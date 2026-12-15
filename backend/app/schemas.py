@@ -219,6 +219,7 @@ class JobDetail(JobSummary):
     description_html: str | None = None
     notes: str | None = None
     last_seen_at: str
+    application_id: int | None = None
 
 
 class JobsPage(BaseModel):
@@ -247,6 +248,168 @@ class JobStateOut(BaseModel):
     updated_at: str
 
 
+# ---------------------------------------------------------------------------
+# Application tracker
+# ---------------------------------------------------------------------------
+
+ApplicationStage = Literal[
+    "applied", "screening", "interview", "offer", "rejected", "withdrawn"
+]
+
+APPLICATION_STAGES: tuple[str, ...] = (
+    "applied",
+    "screening",
+    "interview",
+    "offer",
+    "rejected",
+    "withdrawn",
+)
+
+
+class ApplicationInput(BaseModel):
+    title: str = Field(min_length=1, max_length=300)
+    company: str | None = Field(default=None, max_length=300)
+    platform: str = Field(default="other", min_length=1, max_length=32)
+    job_url: str | None = Field(default=None, max_length=2000)
+    location: str | None = Field(default=None, max_length=300)
+    salary: str | None = Field(default=None, max_length=200)
+    work_mode: Literal["remote", "hybrid", "onsite", "unknown"] | None = None
+    employment_type: Literal[
+        "full-time", "contract", "internship", "part-time", "unknown"
+    ] | None = None
+    experience_text: str | None = Field(default=None, max_length=128)
+    jd_text: str | None = None
+    applied_at: date = Field(default_factory=date.today)
+    stage: ApplicationStage = "applied"
+    follow_up_at: date | None = None
+    contact: str | None = Field(default=None, max_length=500)
+    notes: str | None = None
+
+    @field_validator("company", "location", "salary", "experience_text", "job_url")
+    @classmethod
+    def _blank_to_none(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        value = value.strip()
+        return value or None
+
+    @field_validator("title", "platform")
+    @classmethod
+    def _required_text(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("is required")
+        return value
+
+    @field_validator("job_url")
+    @classmethod
+    def _http_url(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        if not value.startswith(("http://", "https://")):
+            raise ValueError("must start with http:// or https://")
+        return value
+
+    @model_validator(mode="after")
+    def _follow_up_after_apply(self) -> "ApplicationInput":
+        if self.follow_up_at and self.follow_up_at < self.applied_at:
+            raise ValueError("follow_up_at must be on or after applied_at")
+        return self
+
+
+class ApplicationCreate(ApplicationInput):
+    pass
+
+
+class ApplicationUpdate(BaseModel):
+    title: str | None = Field(default=None, min_length=1, max_length=300)
+    company: str | None = Field(default=None, max_length=300)
+    platform: str | None = Field(default=None, min_length=1, max_length=32)
+    job_url: str | None = Field(default=None, max_length=2000)
+    location: str | None = Field(default=None, max_length=300)
+    salary: str | None = Field(default=None, max_length=200)
+    work_mode: Literal["remote", "hybrid", "onsite", "unknown"] | None = None
+    employment_type: Literal[
+        "full-time", "contract", "internship", "part-time", "unknown"
+    ] | None = None
+    experience_text: str | None = Field(default=None, max_length=128)
+    jd_text: str | None = None
+    applied_at: date | None = None
+    stage: ApplicationStage | None = None
+    follow_up_at: date | None = None
+    contact: str | None = Field(default=None, max_length=500)
+    notes: str | None = None
+
+    @field_validator("company", "location", "salary", "experience_text", "job_url")
+    @classmethod
+    def _blank_to_none(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        value = value.strip()
+        return value or None
+
+    @field_validator("title", "platform")
+    @classmethod
+    def _required_text(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        value = value.strip()
+        if not value:
+            raise ValueError("is required")
+        return value
+
+    @field_validator("job_url")
+    @classmethod
+    def _http_url(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        if not value.startswith(("http://", "https://")):
+            raise ValueError("must start with http:// or https://")
+        return value
+
+    @model_validator(mode="after")
+    def _has_change(self) -> "ApplicationUpdate":
+        if not self.model_fields_set:
+            raise ValueError("provide at least one field")
+        return self
+
+
+class ApplicationOut(BaseModel):
+    id: int
+    source_job_id: int | None = None
+    title: str
+    company: str | None = None
+    platform: str
+    job_url: str | None = None
+    location: str | None = None
+    salary: str | None = None
+    work_mode: str | None = None
+    employment_type: str | None = None
+    experience_text: str | None = None
+    jd_text: str | None = None
+    applied_at: date
+    stage: str
+    follow_up_at: date | None = None
+    contact: str | None = None
+    notes: str | None = None
+    created_at: str
+    updated_at: str
+
+
+class ApplicationsPage(BaseModel):
+    items: list[ApplicationOut]
+    total: int
+    limit: int
+    offset: int
+
+
+class ApplicationSummary(BaseModel):
+    total: int
+    active: int
+    by_stage: dict[str, int] = Field(default_factory=dict)
+    follow_ups_due: int = 0
+
+
 class PlatformOut(BaseModel):
     id: str
     label: str
@@ -264,6 +427,8 @@ class SessionOut(BaseModel):
     status: Literal["saved", "missing"]
     requires_login: bool
     storage: str | None = None
+    login_state: Literal["idle", "running", "saved", "failed"] = "idle"
+    login_message: str | None = None
 
 
 class ScoringWeights(BaseModel):

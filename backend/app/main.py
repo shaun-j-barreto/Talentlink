@@ -8,13 +8,14 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from .api import exports, jobs, meta, platforms, searches, sessions
+from .api import applications, exports, jobs, meta, platforms, searches, sessions
 from .api import settings as settings_routes
 from .config import Settings, get_settings
 from .db import create_engine, create_sessionmaker
 from .logging_config import setup_logging
 from .scrapers import BrowserManager, build_adapters
 from .services.broker import EventBroker
+from .services.login import LoginManager
 from .services.maintenance import mark_interrupted_runs
 from .services.orchestrator import RunManager
 
@@ -31,6 +32,7 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
     broker = EventBroker()
     browser = BrowserManager(settings)
     adapters = build_adapters(settings, browser)
+    logins = LoginManager(settings)
     runs = RunManager(
         sessionmaker=sessionmaker,
         broker=broker,
@@ -45,6 +47,7 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
             yield
         finally:
             await runs.shutdown()
+            await logins.shutdown()
             await browser.stop()
             await engine.dispose()
 
@@ -65,6 +68,7 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
     app.state.browser = browser
     app.state.adapters = adapters
     app.state.runs = runs
+    app.state.logins = logins
 
     app.add_middleware(
         CORSMiddleware,
@@ -76,6 +80,7 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
 
     for module in (
         meta,
+        applications,
         searches,
         jobs,
         platforms,

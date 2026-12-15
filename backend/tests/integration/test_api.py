@@ -177,5 +177,17 @@ async def test_api_end_to_end(api_settings):
             assert reset.status_code == 200
             assert reset.json()["filters"]["min_score"] == 0.0
 
+            # Login opens a headed browser, so stub the manager in tests.
+            app.state.logins.start = lambda platform, url: "running"
+            app.state.logins.state = lambda platform: (
+                "running",
+                "A Firefox window opened.",
+            )
             login = await client.post("/api/sessions/linkedin/login")
-            assert login.status_code == 501
+            assert login.status_code == 200
+            assert login.json()["status"] == "running"
+            sessions = (await client.get("/api/sessions")).json()
+            linkedin = next(
+                item for item in sessions if item["platform"] == "linkedin"
+            )
+            assert linkedin["login_state"] == "running"

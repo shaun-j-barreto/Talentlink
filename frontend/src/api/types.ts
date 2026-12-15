@@ -120,6 +120,68 @@ export interface JobDetail extends JobSummary {
   description_html: string | null
   notes: string | null
   last_seen_at: string
+  application_id: number | null
+}
+
+export type ApplicationStage =
+  | 'applied'
+  | 'screening'
+  | 'interview'
+  | 'offer'
+  | 'rejected'
+  | 'withdrawn'
+
+export interface ApplicationInput {
+  title: string
+  company: string | null
+  platform: string
+  job_url: string | null
+  location: string | null
+  salary: string | null
+  work_mode: WorkMode | null
+  employment_type: EmploymentType | null
+  experience_text: string | null
+  jd_text: string | null
+  applied_at: string
+  stage: ApplicationStage
+  follow_up_at: string | null
+  contact: string | null
+  notes: string | null
+}
+
+export interface Application extends ApplicationInput {
+  id: number
+  source_job_id: number | null
+  created_at: string
+  updated_at: string
+}
+
+export interface ApplicationsPage {
+  items: Application[]
+  total: number
+  limit: number
+  offset: number
+}
+
+export interface ApplicationSummary {
+  total: number
+  active: number
+  by_stage: Partial<Record<ApplicationStage, number>>
+  follow_ups_due: number
+}
+
+export type ApplicationSort = 'newest' | 'oldest' | 'company' | 'follow_up'
+
+export interface ApplicationFilters {
+  q?: string
+  stage?: ApplicationStage | null
+  platform?: string | null
+  applied_from?: string | null
+  applied_to?: string | null
+  follow_up_due?: boolean | null
+  sort?: ApplicationSort
+  limit?: number
+  offset?: number
 }
 
 export interface JobsPage {
@@ -146,6 +208,8 @@ export interface SessionInfo {
   status: 'saved' | 'missing'
   requires_login: boolean
   storage: string | null
+  login_state: 'idle' | 'running' | 'saved' | 'failed'
+  login_message: string | null
 }
 
 export interface ScoringWeights {

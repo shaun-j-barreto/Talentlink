@@ -25,6 +25,11 @@ logger = logging.getLogger(__name__)
 # fonts and media can be dropped.
 _SKIPPED_RESOURCES = {"image", "media", "font"}
 
+_USER_AGENT = (
+    "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) "
+    "Gecko/20100101 Firefox/128.0"
+)
+
 
 class BrowserManager:
     """Lazily-launched shared Firefox instance.
@@ -104,6 +109,7 @@ class BrowserManager:
             "timezone_id": self._settings.timezone,
             "viewport": {"width": 1440, "height": 960},
             "reduced_motion": "reduce",
+            "user_agent": _USER_AGENT,
         }
         storage = session_file or (
             self._settings.sessions_dir / f"{platform}.json"

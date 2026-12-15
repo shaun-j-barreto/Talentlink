@@ -16,9 +16,11 @@ Everything runs on your machine:
 
 ## Status
 
-Milestone 2 is complete: **Naukri** is live, alongside the built-in **Demo
-(sample data)** platform. Remaining portals report `implemented: false` and are
-skipped cleanly with an `unavailable` note, so selecting them is harmless.
+Milestone 4 is complete. Five real portals are live — **Naukri**, **Hirist**,
+**LinkedIn**, **Indeed**, and **Wellfound** — alongside the built-in **Demo
+(sample data)** platform. Glassdoor, Instahyre, and Cutshort are deliberately
+deferred and report `implemented: false`, so selecting them is harmless: they
+are skipped with an `unavailable` note.
 
 The interface is dark-only, uses square edges, and has no animation. Result
 filtering happens on stored data: experience and salary ranges (with an
@@ -27,19 +29,33 @@ company/location text, minimum match score, has-description, new-only, portal,
 status, and sort. The same filters drive the list, its totals, and CSV export,
 so filtering never triggers a re-scrape.
 
+Every job you mark **Applied** becomes an entry in the global **Applied** tab,
+with its own primary posting URL, stage, follow-up date, contact, notes, and a
+snapshot of the JD — no re-scraping needed.
+
 | Milestone | Scope | Status |
 | --- | --- | --- |
 | M0 | Repository scaffold, tooling, database, migrations | Done |
 | M1 | Core pipeline, SSE progress, full UI, demo adapter | Done |
 | M2 | Naukri adapter (search feed, dates, JD snippets) | Done |
-| M3 | Indeed, Wellfound, Hirist, Glassdoor, Instahyre, Cutshort | Next |
-| M4 | LinkedIn adapter + manual login/session UX | Planned |
+| M3 | Hirist, Indeed, Wellfound adapters; Glassdoor/Instahyre/Cutshort deferred | Done |
+| M4 | LinkedIn adapter, manual login/session UX, applied tracker | Done |
 | M5 | Scheduling, maintenance, polish | Planned |
 
-Naukri needs no login. The adapter opens a real Firefox window (headed by
-default), lets the Naukri page generate its own session token, and reads the
-public search feed the page requests. It does not sign in, store credentials,
-or bypass CAPTCHAs.
+## Portals
+
+| Portal | Access | Notes |
+| --- | --- | --- |
+| Naukri | Public search feed, no login | Opens a real Firefox window so the page can mint its own session token. |
+| Hirist | Public JSON search + SSR detail | Full JDs come from Hirist's own detail API; recency/location are filtered locally. |
+| LinkedIn | Guest feed; optional saved session | The guest feed is rate-limited aggressively. Requests are paced and a 429 stops the run with a clear message instead of retrying. JDs may be skipped when throttled. Sign in once for a saved session. |
+| Indeed | Public search in headless Firefox | Parses the inline results payload, with a DOM fallback. Posted dates and full JDs are included. |
+| Wellfound | Public `/role/r/<slug>` pages | Reads the `__NEXT_DATA__` listing/startup state and schema.org JD on detail pages. |
+| Demo | Bundled sample data | Deterministic 24-job walkthrough; never touches the network. |
+
+No adapter signs in on your behalf, stores credentials, solves CAPTCHAs, or
+submits an application.
+
 
 ## Stack
 
@@ -73,12 +89,14 @@ Open <http://127.0.0.1:8000> (production build) or
 
 ## Run a search
 
-1. **Naukri** is selected by default. Enter keywords such as `devops, sre`.
-2. Pick a date range (7 days works well) and press **Find jobs**.
-3. A Firefox window opens and Naukri loads the public search page. Progress
-   streams per portal; the first run may take a minute for three keywords.
-4. Open a result to read the JD snippet, save the job, mark it applied, or add
-   a private note.
+1. Pick your portals — **Naukri** is selected by default; Hirist, LinkedIn,
+   Indeed, and Wellfound can be added.
+2. Enter keywords such as `devops, sre`, choose a date range (7 days works
+   well), and press **Find jobs**.
+3. Progress streams per portal; browser-backed portals may open a Firefox
+   window and the first run can take a minute per keyword.
+4. Open a result to read the JD, save the job, mark it applied, or add a
+   private note.
 5. Refine the list in place with **Filters** (experience, salary, work mode,
    posted window, score, and more). The **CSV** button exports exactly what the
    filters currently match.
@@ -87,18 +105,62 @@ For an offline, deterministic walkthrough, select **Demo (sample data)**. It
 generates 24 sample jobs with mixed dates, locations, and descriptions and
 never touches the network.
 
-If Naukri shows a CAPTCHA, open naukri.com in your own browser, complete the
-check yourself, then retry the search. TalentLink does not solve or bypass
-CAPTCHAs.
+### If a portal blocks the run
+
+Each browser-backed portal fails on its own, leaving the other portals' results
+intact. If you see a CAPTCHA, bot check, or rate-limit message, open that portal
+in your own browser, clear the check yourself, and retry later. TalentLink never
+solves or bypasses a challenge. LinkedIn in particular throttles its guest feed;
+pacing helps, but waiting or signing in once is the reliable fix.
+
+## Manual login and sessions
+
+LinkedIn works from its public guest feed, but a saved sign-in raises the
+limits and makes job descriptions reliable. Other portals may ask for a session
+later; the flow is the same.
+
+- Click the portal badge in the header, or **Sign in** under
+  **Settings → Portal sessions**.
+- A normal Firefox window opens. Sign in **yourself**; TalentLink watches only
+  for the platform's session cookie.
+- When the cookie appears, the resulting browser state is written to
+  `data/sessions/<platform>.json` and the window closes. Nothing else about the
+  sign-in is captured.
+- **Clear** deletes the saved state so the next request is anonymous again.
+
+No password, OTP, or credential ever reaches TalentLink. The window is headed by
+design: there is no headless login path.
+
+## Applied tracker
+
+The **Applied** tab is global: it is not tied to a search, and it keeps working
+after a search is deleted.
+
+- Marking a search result as **Applied** creates a tracker entry automatically,
+  snapping its title, company, platform, primary URL, location, salary, work
+  mode, employment type, experience, and JD.
+- **Add application** records a job you found elsewhere. Manual entries never
+  create `Job` rows.
+- Each entry has one primary posting URL (canonicalised, so tracking parameters
+  collapse to the same posting). Adding a URL that already exists is rejected.
+- Stages: `applied → screening → interview → offer | rejected | withdrawn`.
+  Optional follow-up date, contact, and private notes.
+- The summary strip counts total, active, follow-ups due, and offers; filters
+  cover text, stage, platform, applied-date range, due-only, and sort.
+- **CSV** exports the current tracker view. The export includes the JD, so it is
+  a complete backup.
+- Deleting a linked entry resets the original job's status to `saved`; the job
+  itself is never deleted.
 
 ## How a search flows
 
 1. `POST /api/searches` validates the request, stores the search plus one
    `platform_runs` row per portal, and hands it to the in-process run manager.
 2. Each adapter is called with `SearchParams` and returns `RawJob` records.
-   Naukri builds one SEO search URL per keyword (with its freshness bucket),
-   lets the real page request its own JSON feed, then pages that feed through
-   the page's session.
+   Hirist queries its public JSON API; LinkedIn pages the guest feed and paces
+   itself; Indeed reads its inline results payload from headless Firefox;
+   Wellfound parses `__NEXT_DATA__`; Naukri lets the real page request its own
+   feed.
 3. Ingest normalises fields, canonicalises URLs, parses relative dates with a
    confidence level, applies title/company/skill/recency filters, scores each
    job, and upserts it. Jobs are deduped by canonical URL and a stable
@@ -117,9 +179,11 @@ Interrupted runs are reconciled to `failed` on startup.
 ```
 backend/
   app/
-    api/            FastAPI routers (searches, jobs, platforms, sessions, settings, export)
-    scrapers/       adapter protocol, registry, browser manager, Naukri + demo
-    services/       orchestrator, ingest, scoring, dates, canonical, query, SSE broker
+    api/            FastAPI routers (searches, jobs, applications, platforms, sessions, settings, export)
+    scrapers/       adapter protocol, registry, browser manager, common helpers,
+                    Naukri + Hirist + LinkedIn + Indeed + Wellfound + demo
+    services/       orchestrator, ingest, scoring, dates, canonical, query, SSE broker,
+                    applications, login
     models.py       SQLAlchemy schema
     schemas.py      Pydantic API contract
   migrations/       Alembic environment + versions
@@ -127,7 +191,7 @@ backend/
 frontend/
   src/
     api/            typed client, TanStack Query hooks, SSE hook
-    components/     dashboard, search form, results, job detail, settings
+    components/     dashboard, search form, results, job detail, applied tracker, settings
     lib/            formatting + platform styling
 data/               SQLite DB, logs, browser profiles/sessions (gitignored)
 ```
@@ -144,7 +208,7 @@ make dev-api      # API with reload
 make dev-web      # Vite dev server
 make check        # print DB path, tables, row counts
 make platforms    # list supported platforms
-make login P=linkedin   # manual login (arrives with M4)
+make login P=linkedin   # open a headed Firefox window for manual sign-in
 make browsers     # install the Playwright Firefox build (once)
 ```
 
@@ -157,7 +221,7 @@ cd frontend && npm run build && npm test
 
 # Exercise an adapter without touching the database (window opens unless
 # --headless is passed).
-cd backend && .venv/bin/python -m app.cli scrape naukri devops sre \
+cd backend && .venv/bin/python -m app.cli scrape linkedin devops \
   --location India --days 7 --max-jobs 20 --exp-min 3 --exp-max 6 --headless
 ```
 
@@ -173,10 +237,11 @@ with no Playwright browser).
 
 - Bind address defaults to `127.0.0.1`; CORS allows only the local Vite dev
   origins.
-- Session/profile data stays in `data/` (gitignored).
-- Naukri is scraped from its public search feed without an account. There is
-  no CAPTCHA bypass and no credential storage. If a challenge appears, clear it
-  yourself at naukri.com and retry.
+- Session/profile data stays in `data/` (gitignored). Saved sessions are plain
+  Playwright storage-state files — treat `data/sessions/` like a cookie jar.
+- Nothing signs in automatically. Manual login watches for the platform's
+  session cookie; passwords and OTPs stay in the Firefox window and are never
+  read or stored. There is no CAPTCHA bypass.
 - External job links open with `rel="noopener noreferrer"`; scraped HTML is
   sanitised with DOMPurify before rendering.
 - Every outbound link goes to the canonical posting. TalentLink never submits
@@ -184,9 +249,11 @@ with no Playwright browser).
 
 ## Tests
 
-- Backend: 71 pytest cases covering date parsing, canonicalisation, scoring,
-  ingest/dedupe, Naukri URL/response parsing, adapter pagination/dedupe/caps,
-  the run manager, and an end-to-end API + SSE test using the demo adapter.
+- Backend: 141 pytest cases covering date parsing, canonicalisation, scoring,
+  ingest/dedupe, Naukri/Hirist/LinkedIn/Indeed/Wellfound URL and response
+  parsing, adapter pagination/dedupe/caps, the run manager, the applied-tracker
+  API (auto-entry, duplicate URLs, date validation, CSV, status reset), and an
+  end-to-end API + SSE test using the demo adapter.
 - Frontend: Vitest suite for form parameter building/validation and
   formatting helpers.
 

@@ -32,7 +32,7 @@ PLATFORM_INFOS: tuple[PlatformInfo, ...] = (
         requires_login=True,
         server_side_recency=True,
         login_url="https://www.linkedin.com/login",
-        note="Persistent profile; manual login required.",
+        note="Guest feed works without login; sign in once for saved-session limits and JDs.",
     ),
     PlatformInfo(
         id="indeed",
@@ -41,6 +41,7 @@ PLATFORM_INFOS: tuple[PlatformInfo, ...] = (
         requires_login=False,
         server_side_recency=True,
         login_url="https://secure.indeed.com/auth",
+        note="Public search in Firefox; dates and full JDs included.",
     ),
     PlatformInfo(
         id="wellfound",
@@ -49,6 +50,7 @@ PLATFORM_INFOS: tuple[PlatformInfo, ...] = (
         requires_login=False,
         server_side_recency=False,
         login_url="https://wellfound.com/login",
+        note="Public role pages with company, salary, and full JDs.",
     ),
     PlatformInfo(
         id="hirist",
@@ -56,7 +58,8 @@ PLATFORM_INFOS: tuple[PlatformInfo, ...] = (
         short="Hirist",
         requires_login=False,
         server_side_recency=False,
-        login_url="https://www.hirist.tech/login",
+        login_url="https://www.hirist.com/login",
+        note="Public JSON search plus full job descriptions.",
     ),
     PlatformInfo(
         id="glassdoor",

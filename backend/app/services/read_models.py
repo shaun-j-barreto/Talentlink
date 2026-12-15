@@ -115,6 +115,7 @@ def job_to_detail(
     job: Job,
     result: SearchResult | None,
     state: JobState | None,
+    application_id: int | None = None,
 ) -> JobDetail:
     summary = job_to_summary(job, result, state)
     return JobDetail(
@@ -125,4 +126,5 @@ def job_to_detail(
         description_html=job.description_html,
         notes=state.notes if state else None,
         last_seen_at=job.last_seen_at,
+        application_id=application_id,
     )
