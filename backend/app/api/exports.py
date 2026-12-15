@@ -2,14 +2,18 @@ from __future__ import annotations
 
 import csv
 import io
+from datetime import date
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..db import get_session
 from ..models import Search
-from ..services.job_query import JobFilters, jobs_statement, order_jobs
+from ..services.dates import timezone_for
+from ..services.job_query import jobs_statement, order_jobs
+from ..utils import utcnow
+from .job_filters import build_job_filters
 
 router = APIRouter(prefix="/export", tags=["exports"])
 
@@ -26,17 +30,58 @@ def _safe_cell(value: object) -> str:
 @router.get("")
 async def export_jobs(
     search_id: str,
+    request: Request,
     format: Literal["csv"] = "csv",
     platform: str | None = None,
     status: str | None = None,
     min_score: float | None = Query(default=None, ge=0.0, le=1.0),
+    company: str | None = None,
+    location: str | None = None,
+    q: str | None = None,
+    experience_min: int | None = Query(default=None, ge=0, le=60),
+    experience_max: int | None = Query(default=None, ge=0, le=60),
+    salary_min: float | None = Query(default=None, ge=0.0, le=1000.0),
+    salary_max: float | None = Query(default=None, ge=0.0, le=1000.0),
+    include_unknown: bool = False,
+    work_mode: Literal["remote", "hybrid", "onsite", "unknown"] | None = None,
+    employment_type: Literal[
+        "full-time", "contract", "internship", "part-time", "unknown"
+    ]
+    | None = None,
+    has_jd: bool | None = None,
+    new_only: bool = False,
+    posted_within_hours: int | None = Query(default=None, ge=1, le=8760),
+    posted_from: date | None = None,
+    posted_to: date | None = None,
     session: AsyncSession = Depends(get_session),
 ) -> Response:
     search = await session.get(Search, search_id)
     if search is None:
         raise HTTPException(status_code=404, detail="Search not found")
 
-    filters = JobFilters(platform=platform, status=status, min_score=min_score)
+    tz = timezone_for(request.app.state.settings.timezone)
+    filters = build_job_filters(
+        platform=platform,
+        status=status,
+        min_score=min_score,
+        company=company,
+        location=location,
+        q=q,
+        experience_min=experience_min,
+        experience_max=experience_max,
+        salary_min=salary_min,
+        salary_max=salary_max,
+        include_unknown=include_unknown,
+        work_mode=work_mode,
+        employment_type=employment_type,
+        has_jd=has_jd,
+        new_only=new_only,
+        posted_within_hours=posted_within_hours,
+        posted_from=posted_from,
+        posted_to=posted_to,
+        tz=tz,
+        now=utcnow(),
+    )
     statement = order_jobs(jobs_statement(search_id, filters), "newest").limit(5000)
     rows = (await session.execute(statement)).all()
 
@@ -49,8 +94,13 @@ async def export_jobs(
             "company",
             "location",
             "salary",
+            "salary_min_lpa",
+            "salary_max_lpa",
             "employment_type",
             "experience",
+            "experience_min",
+            "experience_max",
+            "work_mode",
             "remote",
             "posted_at",
             "posted_text",
@@ -69,8 +119,13 @@ async def export_jobs(
                 _safe_cell(job.company),
                 _safe_cell(job.location),
                 _safe_cell(job.salary),
+                _safe_cell(job.salary_min_lpa),
+                _safe_cell(job.salary_max_lpa),
                 _safe_cell(job.employment_type),
                 _safe_cell(job.experience_text),
+                _safe_cell(job.experience_min),
+                _safe_cell(job.experience_max),
+                _safe_cell(job.work_mode),
                 "yes" if job.remote == 1 else ("no" if job.remote == 0 else ""),
                 _safe_cell(job.posted_at),
                 _safe_cell(job.posted_text),

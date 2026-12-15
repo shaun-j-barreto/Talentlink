@@ -1,9 +1,4 @@
-import {
-  AlertCircle,
-  CheckCircle2,
-  Info,
-  X,
-} from 'lucide-react'
+import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import { useUiStore } from '@/stores/ui'
@@ -11,18 +6,18 @@ import { useUiStore } from '@/stores/ui'
 const TONES = {
   info: {
     icon: Info,
-    className: 'border-slate-200 text-slate-700',
-    iconClass: 'text-slate-500',
+    className: 'border-border text-foreground',
+    iconClass: 'text-muted-foreground',
   },
   success: {
     icon: CheckCircle2,
-    className: 'border-emerald-200 text-emerald-800',
-    iconClass: 'text-emerald-500',
+    className: 'border-emerald-900 text-emerald-300',
+    iconClass: 'text-emerald-400',
   },
   error: {
     icon: AlertCircle,
-    className: 'border-rose-200 text-rose-800',
-    iconClass: 'text-rose-500',
+    className: 'border-rose-900 text-rose-300',
+    iconClass: 'text-rose-400',
   },
 } as const
 
@@ -41,7 +36,7 @@ export function Toasts() {
           <div
             key={toast.id}
             className={cn(
-              'pointer-events-auto flex items-start gap-2 rounded-xl border bg-white p-3 text-xs shadow-lg animate-fade-up',
+              'pointer-events-auto flex items-start gap-2 border bg-card p-3 text-xs',
               tone.className,
             )}
             role="status"
@@ -51,7 +46,7 @@ export function Toasts() {
             <button
               type="button"
               onClick={() => dismiss(toast.id)}
-              className="mt-0.5 rounded text-slate-400 transition hover:text-slate-700"
+              className="mt-0.5 text-muted-foreground hover:text-foreground"
               aria-label="Dismiss"
             >
               <X className="h-3.5 w-3.5" />

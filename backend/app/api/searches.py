@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import json
 import uuid
+from datetime import date
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
@@ -13,13 +14,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from ..db import get_session
 from ..models import PlatformRun, Search
 from ..schemas import JobsPage, SearchCreated, SearchOut, SearchParams
-from ..services.job_query import (
-    JobFilters,
-    count_statement,
-    jobs_statement,
-    order_jobs,
-)
+from ..services.dates import timezone_for
+from ..services.job_query import count_statement, jobs_statement, order_jobs
 from ..services.read_models import build_search_out, job_to_summary
+from ..utils import utcnow
+from .job_filters import build_job_filters
 
 router = APIRouter(prefix="/searches", tags=["searches"])
 
@@ -155,12 +154,29 @@ async def search_events(search_id: str, request: Request) -> StreamingResponse:
 @router.get("/{search_id}/jobs", response_model=JobsPage)
 async def list_jobs(
     search_id: str,
+    request: Request,
     sort: Literal["newest", "relevance", "company"] = "newest",
     platform: str | None = None,
     status: Literal["new", "saved", "applied", "hidden", "rejected"] | None = None,
     min_score: float | None = Query(default=None, ge=0.0, le=1.0),
     company: str | None = None,
+    location: str | None = None,
     q: str | None = None,
+    experience_min: int | None = Query(default=None, ge=0, le=60),
+    experience_max: int | None = Query(default=None, ge=0, le=60),
+    salary_min: float | None = Query(default=None, ge=0.0, le=1000.0),
+    salary_max: float | None = Query(default=None, ge=0.0, le=1000.0),
+    include_unknown: bool = False,
+    work_mode: Literal["remote", "hybrid", "onsite", "unknown"] | None = None,
+    employment_type: Literal[
+        "full-time", "contract", "internship", "part-time", "unknown"
+    ]
+    | None = None,
+    has_jd: bool | None = None,
+    new_only: bool = False,
+    posted_within_hours: int | None = Query(default=None, ge=1, le=8760),
+    posted_from: date | None = None,
+    posted_to: date | None = None,
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
     session: AsyncSession = Depends(get_session),
@@ -169,12 +185,28 @@ async def list_jobs(
     if search is None:
         raise HTTPException(status_code=404, detail="Search not found")
 
-    filters = JobFilters(
+    tz = timezone_for(request.app.state.settings.timezone)
+    filters = build_job_filters(
         platform=platform,
         status=status,
         min_score=min_score,
         company=company,
+        location=location,
         q=q,
+        experience_min=experience_min,
+        experience_max=experience_max,
+        salary_min=salary_min,
+        salary_max=salary_max,
+        include_unknown=include_unknown,
+        work_mode=work_mode,
+        employment_type=employment_type,
+        has_jd=has_jd,
+        new_only=new_only,
+        posted_within_hours=posted_within_hours,
+        posted_from=posted_from,
+        posted_to=posted_to,
+        tz=tz,
+        now=utcnow(),
     )
     statement = order_jobs(jobs_statement(search_id, filters), sort)
     rows = (

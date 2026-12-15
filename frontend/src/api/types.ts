@@ -22,7 +22,8 @@ export interface SearchParams {
   location: string | null
   recency: Recency
   platforms: string[]
-  experience_years: number | null
+  experience_min: number | null
+  experience_max: number | null
   remote: boolean | null
   filters: SearchFilters
   jd: JdMode
@@ -190,13 +191,34 @@ export interface JobStateOut {
 
 export type SortOrder = 'newest' | 'relevance' | 'company'
 
+export type WorkMode = 'remote' | 'hybrid' | 'onsite' | 'unknown'
+export type EmploymentType =
+  | 'full-time'
+  | 'contract'
+  | 'internship'
+  | 'part-time'
+  | 'unknown'
+
 export interface JobQuery {
   sort?: SortOrder
   platform?: string | null
   status?: JobStatus | null
   min_score?: number | null
   company?: string | null
+  location?: string | null
   q?: string | null
+  experience_min?: number | null
+  experience_max?: number | null
+  salary_min?: number | null
+  salary_max?: number | null
+  include_unknown?: boolean
+  work_mode?: WorkMode | null
+  employment_type?: EmploymentType | null
+  has_jd?: boolean | null
+  new_only?: boolean
+  posted_within_hours?: number | null
+  posted_from?: string | null
+  posted_to?: string | null
   limit?: number
   offset?: number
 }

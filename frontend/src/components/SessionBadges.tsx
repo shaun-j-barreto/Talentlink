@@ -31,12 +31,12 @@ export function SessionBadges() {
               'info',
             )
           }
-          className="inline-flex items-center gap-1.5 rounded-full border border-border bg-white px-2 py-1 text-[10px] font-medium text-slate-600 transition hover:border-slate-300 hover:text-slate-900"
+          className="inline-flex items-center gap-1.5 border border-border bg-transparent px-2 py-1 text-[10px] font-medium text-muted-foreground hover:border-border-strong hover:text-foreground"
         >
           <span
             className={cn(
-              'h-1.5 w-1.5 rounded-full',
-              item.status === 'saved' ? 'bg-emerald-500' : 'bg-amber-400',
+              'h-1.5 w-1.5',
+              item.status === 'saved' ? 'bg-emerald-400' : 'bg-amber-400',
             )}
           />
           {item.label}

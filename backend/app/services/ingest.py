@@ -11,6 +11,13 @@ from ..models import Job, Search, SearchResult
 from ..schemas import ScoringWeights, SearchParams
 from ..scrapers.base import IngestStats, RawJob
 from ..utils import parse_iso, to_iso
+from .attributes import (
+    experience_overlaps,
+    parse_employment_type,
+    parse_experience,
+    parse_salary,
+    parse_work_mode,
+)
 from .canonical import canonicalize, dedupe_key
 from .dates import parse_posted
 from .sanitize import ensure_html, plain_text
@@ -65,6 +72,12 @@ async def ingest_jobs(
             description = plain_text(description_html)
 
         apply_type = raw.apply_type if raw.apply_type in {"easy", "external"} else "unknown"
+        experience_min, experience_max = parse_experience(raw.experience_text)
+        salary_min_lpa, salary_max_lpa = parse_salary(raw.salary)
+        work_mode = parse_work_mode(raw.location, raw.remote)
+        employment_type = parse_employment_type(
+            title, raw.employment_type, description
+        )
 
         evaluation = evaluate_job(
             title=title,
@@ -102,8 +115,13 @@ async def ingest_jobs(
                 company=raw.company,
                 location=raw.location,
                 salary=raw.salary,
-                employment_type=raw.employment_type,
+                employment_type=employment_type,
                 experience_text=raw.experience_text,
+                experience_min=experience_min,
+                experience_max=experience_max,
+                salary_min_lpa=salary_min_lpa,
+                salary_max_lpa=salary_max_lpa,
+                work_mode=work_mode,
                 remote=raw.remote,
                 posted_at=posted_at,
                 posted_text=raw.posted_text,
@@ -123,18 +141,21 @@ async def ingest_jobs(
             job.last_seen_at = seen_now
             if title:
                 job.title = title
-            for field in (
-                "company",
-                "location",
-                "salary",
-                "employment_type",
-                "experience_text",
-            ):
+            for field in ("company", "location", "salary", "experience_text"):
                 value = getattr(raw, field)
                 if value:
                     setattr(job, field, value)
+            if employment_type:
+                job.employment_type = employment_type
+            if experience_min is not None:
+                job.experience_min = experience_min
+                job.experience_max = experience_max
+            if salary_min_lpa is not None:
+                job.salary_min_lpa = salary_min_lpa
+                job.salary_max_lpa = salary_max_lpa
             if raw.remote is not None:
                 job.remote = raw.remote
+            job.work_mode = parse_work_mode(job.location, job.remote)
             if raw.posted_text:
                 job.posted_text = raw.posted_text
             if posted_at and (
@@ -161,6 +182,14 @@ async def ingest_jobs(
 
         is_new = job.first_seen_at >= run_started_iso
         stats.scraped += 1
+
+        if not experience_overlaps(
+            params.experience_min,
+            params.experience_max,
+            experience_min,
+            experience_max,
+        ):
+            continue
 
         if not evaluation.passed:
             continue

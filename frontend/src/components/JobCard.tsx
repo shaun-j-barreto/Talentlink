@@ -40,16 +40,16 @@ export function JobCard({
         }
       }}
       className={cn(
-        'group relative cursor-pointer border-b border-border/70 px-3 py-3 transition-colors last:border-b-0 focus-visible:outline-none',
+        'group relative cursor-pointer border-b border-border px-3 py-3 last:border-b-0 focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary',
         selected
-          ? 'bg-indigo-50/70 shadow-[inset_2px_0_0_0_#6366f1]'
-          : 'bg-white hover:bg-slate-50/80',
+          ? 'border-l-2 border-l-primary bg-surface-raised'
+          : 'bg-transparent hover:bg-muted/60',
       )}
     >
       <div className="flex items-start gap-2.5">
         <span
           className={cn(
-            'mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border text-xs font-semibold',
+            'mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center border text-xs font-semibold',
             platform.badge,
           )}
           aria-hidden
@@ -63,23 +63,23 @@ export function JobCard({
               <div className="flex items-center gap-1.5">
                 {job.is_new ? (
                   <span
-                    className="h-1.5 w-1.5 shrink-0 rounded-full bg-indigo-500"
+                    className="h-1.5 w-1.5 shrink-0 bg-primary"
                     title="First seen in this search"
                   />
                 ) : null}
-                <h3 className="truncate text-[13px] font-semibold leading-5 text-slate-900">
+                <h3 className="truncate text-[13px] font-semibold leading-5 text-foreground">
                   {job.title}
                 </h3>
               </div>
-              <p className="mt-0.5 truncate text-[11px] text-slate-600">
-                <span className="font-medium text-slate-700">
+              <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
+                <span className="font-medium text-foreground/90">
                   {job.company ?? 'Company not listed'}
                 </span>
                 {job.employment_type ? (
-                  <span className="text-slate-500"> · {job.employment_type}</span>
+                  <span> · {job.employment_type}</span>
                 ) : null}
                 {job.experience_text ? (
-                  <span className="text-slate-500"> · {job.experience_text}</span>
+                  <span> · {job.experience_text}</span>
                 ) : null}
               </p>
             </div>
@@ -87,26 +87,26 @@ export function JobCard({
             <div className="flex shrink-0 flex-col items-end gap-1">
               <span
                 className={cn(
-                  'rounded-md border px-1.5 py-0.5 text-[10px] font-semibold tabular-nums',
+                  'border px-1.5 py-0.5 text-[10px] font-semibold tabular-nums',
                   scoreTone(job.match_score),
                 )}
                 title="Match score"
               >
                 {formatScore(job.match_score)}
               </span>
-              <span className="text-[10px] text-slate-400">
+              <span className="text-[10px] text-muted-foreground">
                 {formatPosted(job.posted_at, job.posted_text)}
               </span>
             </div>
           </div>
 
-          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10.5px] text-slate-500">
+          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10.5px] text-muted-foreground">
             <span className="inline-flex min-w-0 items-center gap-1">
-              <MapPin className="h-3 w-3 shrink-0 text-slate-400" />
+              <MapPin className="h-3 w-3 shrink-0" />
               <span className="truncate">{locationLabel(job)}</span>
             </span>
             <span className="inline-flex items-center gap-1">
-              <Wallet className="h-3 w-3 shrink-0 text-slate-400" />
+              <Wallet className="h-3 w-3 shrink-0" />
               <span className="truncate">{job.salary ?? 'Not listed'}</span>
             </span>
             <span className={cn('font-medium', status.className)}>
@@ -116,7 +116,7 @@ export function JobCard({
 
           <div className="mt-1.5 flex flex-wrap items-center gap-1">
             <Badge className={cn('border', platform.badge)}>
-              <span className={cn('h-1.5 w-1.5 rounded-full', platform.dot)} />
+              <span className={cn('h-1.5 w-1.5', platform.dot)} />
               {platform.label}
             </Badge>
             <Badge variant="outline">{applyTypeLabel(job.apply_type)}</Badge>
@@ -130,7 +130,7 @@ export function JobCard({
               target="_blank"
               rel="noopener noreferrer"
               onClick={(event) => event.stopPropagation()}
-              className="ml-auto inline-flex items-center gap-0.5 rounded px-1 py-0.5 text-[10px] font-medium text-slate-400 opacity-0 transition hover:text-indigo-600 group-hover:opacity-100 focus-visible:opacity-100"
+              className="ml-auto inline-flex items-center gap-0.5 px-1 py-0.5 text-[10px] font-medium text-muted-foreground hover:text-primary"
               title="Open the original posting"
             >
               <ExternalLink className="h-3 w-3" />

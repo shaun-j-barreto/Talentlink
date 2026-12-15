@@ -4,13 +4,11 @@ import { Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 export function Skeleton({ className, ...props }: ComponentProps<'div'>) {
-  return (
-    <div className={cn('skeleton rounded-md', className)} {...props} />
-  )
+  return <div className={cn('skeleton', className)} {...props} />
 }
 
 export function Spinner({ className }: { className?: string }) {
-  return <Loader2 className={cn('h-4 w-4 animate-spin', className)} />
+  return <Loader2 className={cn('h-4 w-4 text-muted-foreground', className)} />
 }
 
 export function Separator({ className }: { className?: string }) {
@@ -30,10 +28,10 @@ export function EmptyState({
 }) {
   return (
     <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
-      <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-muted text-slate-500">
+      <div className="mb-3 flex h-11 w-11 items-center justify-center border border-border bg-muted text-muted-foreground">
         {icon}
       </div>
-      <p className="text-sm font-medium text-slate-800">{title}</p>
+      <p className="text-sm font-medium text-foreground">{title}</p>
       <p className="mt-1 max-w-sm text-xs leading-relaxed text-muted-foreground">
         {description}
       </p>

@@ -111,11 +111,22 @@ class SearchParams(BaseModel):
     location: str | None = "India"
     recency: Recency = Field(default_factory=default_recency)
     platforms: list[str] = Field(default_factory=lambda: ["naukri"])
-    experience_years: int | None = Field(default=None, ge=0, le=60)
+    experience_min: int | None = Field(default=None, ge=0, le=60)
+    experience_max: int | None = Field(default=None, ge=0, le=60)
     remote: bool | None = None
     filters: SearchFilters = Field(default_factory=SearchFilters)
     jd: Literal["none", "lazy", "eager"] = "lazy"
     max_per_platform: int = Field(default=100, ge=1, le=500)
+
+    @model_validator(mode="after")
+    def _experience_order(self) -> "SearchParams":
+        if (
+            self.experience_min is not None
+            and self.experience_max is not None
+            and self.experience_min > self.experience_max
+        ):
+            raise ValueError("experience_min cannot exceed experience_max")
+        return self
 
     @field_validator("keywords", mode="before")
     @classmethod

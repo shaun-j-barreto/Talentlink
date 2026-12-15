@@ -127,10 +127,14 @@ def test_job_age_buckets(recency, expected):
 def test_search_url_uses_seo_path_and_params():
     assert (
         naukri_search_url(
-            "Platform Engineer", "Bengaluru, Karnataka", job_age=7, experience=3
+            "Platform Engineer",
+            "Bengaluru, Karnataka",
+            job_age=7,
+            experience_min=3,
+            experience_max=8,
         )
         == "https://www.naukri.com/platform-engineer-jobs-in-bengaluru"
-        "?jobAge=7&experience=3"
+        "?jobAge=7&experience=3&expmax=8"
     )
     assert (
         naukri_search_url("SRE", None)
@@ -148,6 +152,17 @@ def test_search_url_uses_seo_path_and_params():
         naukri_search_url("devops", "India", job_age=7, remote=True)
         == "https://www.naukri.com/devops-jobs-in-india?jobAge=7&wfhType=2"
     )
+    remote_range = naukri_search_url(
+        "devops",
+        "India",
+        job_age=7,
+        experience_min=3,
+        experience_max=6,
+        remote=True,
+    )
+    assert "experience=3" not in remote_range
+    assert "expmax=6" in remote_range
+    assert "wfhType=2" in remote_range
     assert "wfhType" not in naukri_search_url(
         "devops", "India", job_age=7, remote=False
     )
@@ -347,11 +362,12 @@ async def test_adapter_passes_experience_and_skips_description(tmp_path):
     adapter = NaukriAdapter(session_factory=factory(session))
 
     jobs = await adapter.search(
-        params(experience_years=4, jd="none", remote=True),
+        params(experience_min=4, experience_max=7, jd="none", remote=True),
         context(quiet_settings(tmp_path)),
     )
 
-    assert "experience=4" in session.loaded_urls[0]
+    assert "experience=4" not in session.loaded_urls[0]
+    assert "expmax=7" in session.loaded_urls[0]
     assert "wfhType=2" in session.loaded_urls[0]
     assert jobs[0].description_html is None
     assert jobs[0].location == "Bengaluru, India"

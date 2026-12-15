@@ -11,7 +11,6 @@ import type {
   JobQuery,
   JobStatus,
   SearchParams,
-  SortOrder,
 } from './types'
 
 export const queryKeys = {
@@ -20,8 +19,7 @@ export const queryKeys = {
   settings: ['settings'] as const,
   searches: ['searches'] as const,
   search: (id: string) => ['search', id] as const,
-  jobs: (id: string, sort: SortOrder, platform: string, status: string) =>
-    ['jobs', id, sort, platform, status] as const,
+  jobs: (id: string, query: JobQuery) => ['jobs', id, query] as const,
   job: (id: number, searchId?: string | null) =>
     ['job', id, searchId ?? null] as const,
 }
@@ -72,19 +70,15 @@ export function useSearch(searchId: string | null) {
 
 export function useSearchJobs(
   searchId: string | null,
-  sort: SortOrder,
-  platform: string,
-  status: JobStatus | '',
+  query: JobQuery,
 ) {
   return useInfiniteQuery({
-    queryKey: queryKeys.jobs(searchId ?? '', sort, platform, status),
+    queryKey: queryKeys.jobs(searchId ?? '', query),
     enabled: Boolean(searchId),
     initialPageParam: 0,
     queryFn: ({ pageParam }) =>
       api.getJobs(searchId as string, {
-        sort,
-        platform: platform || undefined,
-        status: status || undefined,
+        ...query,
         limit: 50,
         offset: pageParam,
       }),

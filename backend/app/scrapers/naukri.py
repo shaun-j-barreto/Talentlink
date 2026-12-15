@@ -106,7 +106,8 @@ def naukri_search_url(
     location: str | None,
     *,
     job_age: int | None = None,
-    experience: int | None = None,
+    experience_min: int | None = None,
+    experience_max: int | None = None,
     remote: bool | None = None,
 ) -> str:
     """Build a Naukri SEO search URL.
@@ -123,8 +124,13 @@ def naukri_search_url(
     query: list[tuple[str, str]] = []
     if job_age is not None:
         query.append(("jobAge", str(job_age)))
-    if experience is not None:
-        query.append(("experience", str(max(0, experience))))
+    if experience_min is not None and remote is not True:
+        # Naukri's remote cluster misbehaves when combined with the
+        # minimum-experience parameter (it returns unrelated listings). Keep
+        # the max bound and enforce the minimum locally instead.
+        query.append(("experience", str(max(0, experience_min))))
+    if experience_max is not None:
+        query.append(("expmax", str(max(0, experience_max))))
     if remote is True:
         # Naukri's work-mode cluster: 2 = Remote. On-site/hybrid searches are
         # left unfiltered so the local scoring can rank the mix.
@@ -533,7 +539,8 @@ class NaukriAdapter:
                     keyword,
                     params.location,
                     job_age=job_age,
-                    experience=params.experience_years,
+                    experience_min=params.experience_min,
+                    experience_max=params.experience_max,
                     remote=params.remote,
                 )
                 page = await session.load_search(url)

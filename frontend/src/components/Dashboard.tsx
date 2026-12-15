@@ -70,8 +70,8 @@ function IntroPanel() {
   ]
 
   return (
-    <section className="rounded-xl border border-border bg-card p-5 shadow-sm">
-      <h2 className="text-sm font-semibold text-slate-900">
+    <section className="border border-border bg-card p-5">
+      <h2 className="text-sm font-semibold text-foreground">
         A quieter way to job hunt
       </h2>
       <p className="mt-1 max-w-lg text-xs leading-relaxed text-muted-foreground">
@@ -83,11 +83,11 @@ function IntroPanel() {
         {items.map((item) => (
           <div
             key={item.title}
-            className="rounded-lg border border-border/70 bg-muted/30 p-3"
+            className="border border-border bg-muted/40 p-3"
           >
             <div className="flex items-center gap-1.5">
-              <item.icon className="h-3.5 w-3.5 text-indigo-500" />
-              <p className="text-[11px] font-semibold text-slate-700">
+              <item.icon className="h-3.5 w-3.5 text-primary" />
+              <p className="text-[11px] font-semibold text-foreground">
                 {item.title}
               </p>
             </div>
@@ -239,7 +239,7 @@ export function Dashboard() {
         {showForm || !activeSearchId ? (
           <>
             <div className="px-0.5">
-              <h1 className="text-lg font-semibold tracking-tight text-slate-900">
+              <h1 className="text-lg font-semibold tracking-tight text-foreground">
                 Find your next role, locally
               </h1>
               <p className="mt-0.5 text-xs text-muted-foreground">
@@ -271,9 +271,9 @@ export function Dashboard() {
         {current ? (
           <>
             {!showForm ? (
-              <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 shadow-sm">
+              <div className="flex flex-wrap items-center gap-2 border border-border bg-card px-3 py-2">
                 <div className="min-w-0">
-                  <p className="truncate text-[11.5px] font-medium text-slate-800">
+                  <p className="truncate text-[11.5px] font-medium text-foreground">
                     {current.params.keywords.join(', ')}
                   </p>
                   <p className="text-[10px] text-muted-foreground">
@@ -316,7 +316,7 @@ export function Dashboard() {
             />
 
             {closed && current.result_count > 0 ? (
-              <div className="flex items-start gap-2 rounded-lg border border-indigo-100 bg-indigo-50/60 px-3 py-2 text-[10.5px] leading-relaxed text-indigo-800">
+              <div className="flex items-start gap-2 border border-sky-900 bg-sky-950/40 px-3 py-2 text-[10.5px] leading-relaxed text-sky-200">
                 <ArrowRight className="mt-0.5 h-3 w-3 shrink-0" />
                 <p>
                   Select a job to read the description. Use{' '}
@@ -328,6 +328,7 @@ export function Dashboard() {
             ) : null}
 
             <ResultsList
+              key={current.id}
               search={current}
               selectedJobId={selectedJobId}
               onSelectJob={handleSelectJob}
@@ -335,12 +336,12 @@ export function Dashboard() {
           </>
         ) : activeSearchId && search.isLoading ? (
           <div className="space-y-3">
-            <div className="skeleton h-16 rounded-xl" />
-            <div className="skeleton h-80 rounded-xl" />
+            <div className="skeleton h-16" />
+            <div className="skeleton h-80" />
           </div>
         ) : activeSearchId && search.isError ? (
-          <div className="rounded-xl border border-rose-200 bg-rose-50 p-5 text-center">
-            <p className="text-xs font-medium text-rose-700">
+          <div className="border border-rose-900 bg-rose-950/40 p-5 text-center">
+            <p className="text-xs font-medium text-rose-300">
               This search could not be loaded.
             </p>
             <Button
@@ -363,12 +364,12 @@ export function Dashboard() {
 
       {!isDesktop && selectedJobId !== null ? (
         <div
-          className="fixed inset-0 z-40 flex justify-end bg-slate-900/40 p-0 backdrop-blur-[1px] lg:hidden"
+          className="fixed inset-0 z-40 flex justify-end bg-black/70 p-0 lg:hidden"
           onClick={() => selectJob(null)}
           role="presentation"
         >
           <div
-            className="h-full w-full max-w-md animate-fade-up bg-background p-2"
+            className="h-full w-full max-w-md bg-background p-2"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="h-full">

@@ -9,19 +9,19 @@ export function Header() {
   const setView = useUiStore((state) => state.setView)
 
   return (
-    <header className="sticky top-0 z-30 border-b border-border/80 bg-white/85 backdrop-blur">
+    <header className="sticky top-0 z-30 border-b border-border bg-background">
       <div className="mx-auto flex h-14 max-w-[1600px] items-center gap-3 px-4 lg:px-6">
         <button
           type="button"
           onClick={() => setView('dashboard')}
-          className="group flex items-center gap-2.5 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-200"
+          className="flex items-center gap-2.5 text-left focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary"
           aria-label="TalentLink dashboard"
         >
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-600 to-sky-500 text-white shadow-sm">
+          <span className="flex h-8 w-8 items-center justify-center border border-primary bg-primary text-primary-foreground">
             <BriefcaseBusiness className="h-4 w-4" />
           </span>
           <span className="leading-tight">
-            <span className="block text-sm font-semibold tracking-tight text-slate-900">
+            <span className="block text-sm font-semibold tracking-tight text-foreground">
               TalentLink
             </span>
             <span className="hidden text-[11px] text-muted-foreground sm:block">
@@ -30,7 +30,7 @@ export function Header() {
           </span>
         </button>
 
-        <span className="ml-1 hidden items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-700 md:inline-flex">
+        <span className="ml-1 hidden items-center gap-1 border border-emerald-900 bg-emerald-950/50 px-2 py-0.5 text-[10px] font-medium text-emerald-300 md:inline-flex">
           <Lock className="h-2.5 w-2.5" />
           Local only
         </span>

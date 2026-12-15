@@ -20,19 +20,19 @@ const RUN_STATUS: Record<
   PlatformRunStatus,
   { label: string; className: string }
 > = {
-  pending: { label: 'Waiting', className: 'text-slate-400' },
-  running: { label: 'Scanning', className: 'text-indigo-600' },
-  ok: { label: 'Done', className: 'text-emerald-600' },
-  error: { label: 'Failed', className: 'text-rose-600' },
-  needs_login: { label: 'Login needed', className: 'text-amber-600' },
-  skipped: { label: 'Skipped', className: 'text-slate-400' },
-  cancelled: { label: 'Cancelled', className: 'text-slate-400' },
+  pending: { label: 'Waiting', className: 'text-muted-foreground' },
+  running: { label: 'Scanning', className: 'text-sky-300' },
+  ok: { label: 'Done', className: 'text-emerald-300' },
+  error: { label: 'Failed', className: 'text-rose-300' },
+  needs_login: { label: 'Login needed', className: 'text-amber-300' },
+  skipped: { label: 'Skipped', className: 'text-muted-foreground' },
+  cancelled: { label: 'Cancelled', className: 'text-muted-foreground' },
 }
 
 function RunIcon({ status }: { status: PlatformRunStatus }) {
   switch (status) {
     case 'running':
-      return <Loader2 className="h-3.5 w-3.5 animate-spin" />
+      return <Loader2 className="h-3.5 w-3.5" />
     case 'ok':
       return <CheckCircle2 className="h-3.5 w-3.5" />
     case 'error':
@@ -52,37 +52,31 @@ function RunIcon({ status }: { status: PlatformRunStatus }) {
 function PlatformRow({ run }: { run: PlatformRun }) {
   const style = platformStyle(run.platform)
   const status = RUN_STATUS[run.status]
-  const active = run.status === 'running'
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-border/70 bg-white px-3 py-2">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border border-border bg-muted/20 px-3 py-2">
       <span className={cn('flex items-center gap-1.5 text-[11px] font-medium', status.className)}>
         <RunIcon status={run.status} />
-        <span className="text-slate-700">{style.label}</span>
+        <span className="text-foreground">{style.label}</span>
       </span>
       <span className={cn('text-[10px] font-medium', status.className)}>
         {status.label}
       </span>
-      <span className="ml-auto flex items-center gap-3 text-[10px] tabular-nums text-slate-500">
+      <span className="ml-auto flex items-center gap-3 text-[10px] tabular-nums text-muted-foreground">
         <span>
-          <span className="font-semibold text-slate-700">{run.jobs_found}</span>{' '}
+          <span className="font-semibold text-foreground">{run.jobs_found}</span>{' '}
           found
         </span>
         <span>
-          <span className="font-semibold text-slate-700">{run.jobs_matched}</span>{' '}
+          <span className="font-semibold text-foreground">{run.jobs_matched}</span>{' '}
           kept
         </span>
         {run.pages_fetched > 0 ? <span>{run.pages_fetched}p</span> : null}
       </span>
-      {active ? (
-        <div className="h-0.5 w-full overflow-hidden rounded-full bg-indigo-100">
-          <div className="h-full w-2/3 animate-pulse rounded-full bg-indigo-500" />
-        </div>
-      ) : null}
       {run.error ? (
         <p
           className={cn(
             'w-full text-[10px] leading-relaxed',
-            run.status === 'needs_login' ? 'text-amber-700' : 'text-slate-500',
+            run.status === 'needs_login' ? 'text-amber-300' : 'text-muted-foreground',
           )}
         >
           {run.status === 'needs_login' ? (
@@ -116,25 +110,25 @@ export function RunProgress({
   )
 
   return (
-    <section className="rounded-xl border border-border bg-card p-4 shadow-sm">
+    <section className="border border-border bg-card p-4">
       <div className="flex flex-wrap items-center gap-2">
         <span
           className={cn(
-            'inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-semibold',
+            'inline-flex items-center gap-1.5 border px-2 py-0.5 text-[10px] font-semibold',
             badge.className,
           )}
         >
-          <span className={cn('h-1.5 w-1.5 rounded-full', badge.dot)} />
+          <span className={cn('h-1.5 w-1.5', badge.dot)} />
           {badge.label}
         </span>
-        <p className="min-w-0 truncate text-xs font-medium text-slate-700">
+        <p className="min-w-0 truncate text-xs font-medium text-foreground">
           {search.params.keywords.join(', ')}
           {search.params.location ? ` · ${search.params.location}` : ''}
         </p>
         <span className="text-[10px] text-muted-foreground">
           {formatRecency(search.params.recency)}
         </span>
-        <span className="ml-auto text-[10px] tabular-nums text-slate-500">
+        <span className="ml-auto text-[10px] tabular-nums text-muted-foreground">
           {search.result_count} kept
           {search.new_count > 0 ? ` · ${search.new_count} new` : ''}
         </span>
@@ -145,19 +139,16 @@ export function RunProgress({
             onClick={onCancel}
             disabled={cancelling}
           >
-            {cancelling ? <Loader2 className="h-3 w-3 animate-spin" /> : <Ban className="h-3 w-3" />}
+            {cancelling ? <Loader2 className="h-3 w-3" /> : <Ban className="h-3 w-3" />}
             Stop
           </Button>
         ) : null}
       </div>
 
       <div className="mt-2 flex items-center gap-2">
-        <div className="h-1 flex-1 overflow-hidden rounded-full bg-muted">
+        <div className="h-1 flex-1 overflow-hidden bg-muted">
           <div
-            className={cn(
-              'h-full rounded-full bg-indigo-500 transition-all duration-500',
-              active && 'bg-gradient-to-r from-indigo-500 to-sky-400',
-            )}
+            className="h-full bg-primary"
             style={{ width: `${percent}%` }}
           />
         </div>
@@ -175,7 +166,7 @@ export function RunProgress({
       ) : null}
 
       {search.error ? (
-        <p className="mt-2 rounded-md bg-rose-50 px-2.5 py-1.5 text-[11px] text-rose-700">
+        <p className="mt-2 border border-rose-900 bg-rose-950/40 px-2.5 py-1.5 text-[11px] text-rose-300">
           {search.error}
         </p>
       ) : null}
@@ -185,7 +176,7 @@ export function RunProgress({
           {toasts.map((run) => (
             <p
               key={`${run.id}-note`}
-              className="flex items-start gap-1.5 text-[10px] leading-relaxed text-amber-700"
+              className="flex items-start gap-1.5 text-[10px] leading-relaxed text-amber-300"
             >
               <Badge variant="warning" className="mt-0.5 shrink-0">
                 {platformStyle(run.platform).label}

@@ -5,9 +5,12 @@
   --color-foreground: var(--foreground);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-primary: var(--primary);
@@ -24,25 +27,37 @@
 }
 
 :root {
-  --background: #f6f7f9;
-  --foreground: #0f172a;
-  --card: #ffffff;
-  --card-foreground: #0f172a;
-  --muted: #f1f5f9;
-  --muted-foreground: #64748b;
-  --border: #e2e8f0;
-  --input: #e2e8f0;
-  --ring: #6366f1;
-  --primary: #4f46e5;
-  --primary-foreground: #ffffff;
-  --accent: #eef2ff;
-  --accent-foreground: #3730a3;
-  --destructive: #dc2626;
-  --success: #059669;
-  --warning: #d97706;
+  color-scheme: dark;
+  --background: #0a0e13;
+  --foreground: #e6edf3;
+  --card: #11161d;
+  --card-foreground: #e6edf3;
+  --surface: #11161d;
+  --surface-raised: #161d26;
+  --muted: #161d26;
+  --muted-foreground: #8b98a8;
+  --border: #26303b;
+  --border-strong: #3a4757;
+  --input: #1a222d;
+  --ring: #6ea8fe;
+  --primary: #6ea8fe;
+  --primary-foreground: #071018;
+  --accent: #16263b;
+  --accent-foreground: #9cc4ff;
+  --destructive: #f85149;
+  --success: #3fb950;
+  --warning: #d29922;
 }
 
 @layer base {
+  *,
+  *::before,
+  *::after {
+    border-radius: 0 !important;
+    animation: none !important;
+    transition: none !important;
+  }
+
   * {
     border-color: var(--color-border);
   }
@@ -65,14 +80,14 @@
   }
 
   ::selection {
-    background: #c7d2fe;
-    color: #1e1b4b;
+    background: #24405f;
+    color: #e6edf3;
   }
 }
 
 @layer components {
   .jd-content {
-    color: #334155;
+    color: #c2ccd8;
     font-size: 0.9rem;
     line-height: 1.7;
     overflow-wrap: anywhere;
@@ -91,7 +106,7 @@
   .jd-content h2,
   .jd-content h3,
   .jd-content h4 {
-    color: #0f172a;
+    color: var(--foreground);
     font-weight: 600;
     line-height: 1.35;
     margin: 1.2rem 0 0.5rem;
@@ -136,35 +151,36 @@
 
   .jd-content strong,
   .jd-content b {
-    color: #1e293b;
+    color: var(--foreground);
     font-weight: 600;
   }
 
   .jd-content code {
-    background: #f1f5f9;
-    border-radius: 0.25rem;
+    background: var(--muted);
+    border: 1px solid var(--border);
     font-family: var(--font-mono);
     font-size: 0.82em;
     padding: 0.1rem 0.3rem;
   }
 
   .jd-content pre {
-    background: #0f172a;
-    border-radius: 0.5rem;
-    color: #e2e8f0;
+    background: #070b10;
+    border: 1px solid var(--border);
+    color: #dbe4ee;
     overflow-x: auto;
     padding: 0.75rem;
   }
 
   .jd-content pre code {
     background: transparent;
+    border: 0;
     color: inherit;
     padding: 0;
   }
 
   .jd-content blockquote {
-    border-left: 3px solid #cbd5e1;
-    color: #475569;
+    border-left: 3px solid var(--border-strong);
+    color: var(--muted-foreground);
     margin: 0.75rem 0;
     padding-left: 0.9rem;
   }
@@ -178,13 +194,17 @@
 
   .jd-content th,
   .jd-content td {
-    border: 1px solid #e2e8f0;
+    border: 1px solid var(--border);
     padding: 0.35rem 0.5rem;
     text-align: left;
   }
 
+  .jd-content th {
+    background: var(--muted);
+  }
+
   .scrollbar-thin {
-    scrollbar-color: #cbd5e1 transparent;
+    scrollbar-color: #3a4757 transparent;
     scrollbar-width: thin;
   }
 
@@ -194,8 +214,7 @@
   }
 
   .scrollbar-thin::-webkit-scrollbar-thumb {
-    background: #cbd5e1;
-    border-radius: 999px;
+    background: #3a4757;
   }
 
   .scrollbar-thin::-webkit-scrollbar-track {
@@ -203,32 +222,6 @@
   }
 }
 
-@keyframes shimmer {
-  0% {
-    background-position: -400px 0;
-  }
-  100% {
-    background-position: 400px 0;
-  }
-}
-
-@keyframes fade-up {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.animate-fade-up {
-  animation: fade-up 180ms ease-out both;
-}
-
 .skeleton {
-  background: linear-gradient(90deg, #eef2f7 25%, #f8fafc 37%, #eef2f7 63%);
-  background-size: 400px 100%;
-  animation: shimmer 1.4s ease-in-out infinite;
+  background: var(--muted);
 }

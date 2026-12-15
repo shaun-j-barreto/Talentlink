@@ -113,10 +113,10 @@ function WeightInput({
           step={0.05}
           value={value}
           onChange={(event) => onChange(Number(event.target.value))}
-          className="h-1.5 w-full cursor-pointer accent-indigo-600"
+          className="h-1.5 w-full cursor-pointer accent-primary"
           aria-label={`${label} weight`}
         />
-        <span className="w-9 text-right text-[10px] tabular-nums text-slate-600">
+        <span className="w-9 text-right text-[10px] tabular-nums text-muted-foreground">
           {value.toFixed(2)}
         </span>
       </div>
@@ -130,17 +130,17 @@ export function SettingsPage() {
   if (settings.isLoading) {
     return (
       <div className="mx-auto max-w-3xl space-y-3">
-        <div className="skeleton h-7 w-40 rounded" />
-        <div className="skeleton h-56 rounded-xl" />
-        <div className="skeleton h-56 rounded-xl" />
+        <div className="skeleton h-7 w-40" />
+        <div className="skeleton h-56" />
+        <div className="skeleton h-56" />
       </div>
     )
   }
 
   if (settings.isError || !settings.data) {
     return (
-      <div className="mx-auto max-w-md rounded-xl border border-rose-200 bg-rose-50 p-5 text-center">
-        <p className="text-xs font-medium text-rose-700">
+      <div className="mx-auto max-w-md border border-rose-900 bg-rose-950/40 p-5 text-center">
+        <p className="text-xs font-medium text-rose-300">
           Could not load settings.
         </p>
         <Button
@@ -216,7 +216,7 @@ function SettingsEditor({ initial }: { initial: AppSettings }) {
     <div className="mx-auto max-w-3xl space-y-3 pb-10">
       <div className="flex flex-wrap items-end gap-2">
         <div className="mr-auto">
-          <h1 className="text-lg font-semibold tracking-tight text-slate-900">
+          <h1 className="text-lg font-semibold tracking-tight text-foreground">
             Settings
           </h1>
           <p className="mt-0.5 text-xs text-muted-foreground">
@@ -299,16 +299,16 @@ function SettingsEditor({ initial }: { initial: AppSettings }) {
                     aria-pressed={selected}
                     onClick={() => togglePlatform(platform.id)}
                     className={cn(
-                      'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition',
+                      'inline-flex items-center gap-1.5 border px-2.5 py-1 text-[11px] font-medium',
                       selected
-                        ? 'border-indigo-300 bg-indigo-50 text-indigo-700'
-                        : 'border-border bg-white text-slate-600 hover:border-slate-300',
+                        ? 'border-primary bg-accent text-accent-foreground'
+                        : 'border-border bg-transparent text-muted-foreground hover:border-border-strong hover:text-foreground',
                     )}
                   >
                     <span
                       className={cn(
-                        'h-1.5 w-1.5 rounded-full',
-                        selected ? 'bg-indigo-500' : 'bg-slate-300',
+                        'h-1.5 w-1.5',
+                        selected ? 'bg-primary' : 'bg-border-strong',
                       )}
                     />
                     {platform.label}
@@ -422,7 +422,7 @@ function SettingsEditor({ initial }: { initial: AppSettings }) {
               <option value="0.75">0.75</option>
             </Select>
           </div>
-          <label className="flex items-end gap-2 pb-1 text-[11px] text-slate-600">
+          <label className="flex items-end gap-2 pb-1 text-[11px] text-muted-foreground">
             <Checkbox
               checked={draft.filters.include_unknown_dates}
               onChange={(event) =>

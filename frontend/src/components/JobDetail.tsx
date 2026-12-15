@@ -58,7 +58,7 @@ function ScoreRing({ score }: { score: number | null }) {
   return (
     <span
       className={cn(
-        'flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-lg border text-[9px] font-medium leading-none',
+        'flex h-10 w-10 shrink-0 flex-col items-center justify-center border text-[9px] font-medium leading-none',
         scoreTone(score),
       )}
       title="Match score"
@@ -153,15 +153,15 @@ function DetailBody({
         <div className="flex items-start gap-3">
           <ScoreRing score={job.match_score} />
           <div className="min-w-0 flex-1">
-            <h2 className="text-sm font-semibold leading-5 text-slate-900">
+            <h2 className="text-sm font-semibold leading-5 text-foreground">
               {job.title}
             </h2>
-            <p className="mt-0.5 text-xs text-slate-600">
+            <p className="mt-0.5 text-xs text-muted-foreground">
               {job.company ?? 'Company not listed'}
             </p>
             <div className="mt-1.5 flex flex-wrap items-center gap-1">
               <Badge className={cn('border', platform.badge)}>
-                <span className={cn('h-1.5 w-1.5 rounded-full', platform.dot)} />
+                <span className={cn('h-1.5 w-1.5', platform.dot)} />
                 {platform.label}
               </Badge>
               <Badge variant="outline">{applyTypeLabel(job.apply_type)}</Badge>
@@ -175,25 +175,25 @@ function DetailBody({
 
         <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1.5 text-[10.5px]">
           <div>
-            <dt className="text-slate-400">Posted</dt>
-            <dd className="text-slate-700">
+            <dt className="text-muted-foreground">Posted</dt>
+            <dd className="text-foreground">
               {formatPosted(job.posted_at, job.posted_text)}
               {job.posted_confidence === 'unknown' ? ' (unknown)' : ''}
             </dd>
           </div>
           <div>
-            <dt className="text-slate-400">Salary</dt>
-            <dd className="text-slate-700">{job.salary ?? 'Not listed'}</dd>
+            <dt className="text-muted-foreground">Salary</dt>
+            <dd className="text-foreground">{job.salary ?? 'Not listed'}</dd>
           </div>
           <div>
-            <dt className="text-slate-400">Experience</dt>
-            <dd className="text-slate-700">
+            <dt className="text-muted-foreground">Experience</dt>
+            <dd className="text-foreground">
               {job.experience_text ?? 'Not listed'}
             </dd>
           </div>
           <div>
-            <dt className="text-slate-400">First seen</dt>
-            <dd className="text-slate-700">{formatDateTime(job.first_seen_at)}</dd>
+            <dt className="text-muted-foreground">First seen</dt>
+            <dd className="text-foreground">{formatDateTime(job.first_seen_at)}</dd>
           </div>
         </dl>
 
@@ -248,7 +248,7 @@ function DetailBody({
 
       {matched ? (
         <div className="border-b border-border bg-muted/40 px-4 py-2.5">
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+          <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
             Why it matched
           </p>
           <div className="mt-1 flex flex-wrap gap-1">
@@ -280,7 +280,7 @@ function DetailBody({
 
       <div className="min-h-0 flex-1 overflow-y-auto scrollbar-thin px-4 py-3">
         <div className="mb-2 flex items-center justify-between gap-2">
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+          <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
             Job description
           </p>
           {!job.description && job.jd_status !== 'pending' ? (
@@ -291,7 +291,7 @@ function DetailBody({
               disabled={fetchJd.isPending}
             >
               {fetchJd.isPending ? (
-                <Loader2 className="h-3 w-3 animate-spin" />
+                <Loader2 className="h-3 w-3" />
               ) : (
                 <RefreshCw className="h-3 w-3" />
               )}
@@ -301,7 +301,7 @@ function DetailBody({
         </div>
 
         {job.jd_status === 'pending' ? (
-          <div className="flex items-center gap-2 rounded-lg border border-dashed border-border px-3 py-4 text-xs text-slate-500">
+          <div className="flex items-center gap-2 border border-dashed border-border px-3 py-4 text-xs text-muted-foreground">
             <Spinner />
             Description is being fetched…
           </div>
@@ -315,9 +315,9 @@ function DetailBody({
         ) : job.description ? (
           <p className="jd-content whitespace-pre-wrap">{job.description}</p>
         ) : (
-          <div className="rounded-lg border border-dashed border-border px-3 py-6 text-center">
-            <BriefcaseBusiness className="mx-auto mb-1.5 h-4 w-4 text-slate-300" />
-            <p className="text-[11px] text-slate-500">
+          <div className="border border-dashed border-border px-3 py-6 text-center">
+            <BriefcaseBusiness className="mx-auto mb-1.5 h-4 w-4 text-muted-foreground" />
+            <p className="text-[11px] text-muted-foreground">
               The portal did not include a description in the listing. Open the
               posting to read it in full.
             </p>
@@ -329,7 +329,7 @@ function DetailBody({
               disabled={fetchJd.isPending}
             >
               {fetchJd.isPending ? (
-                <Loader2 className="h-3 w-3 animate-spin" />
+                <Loader2 className="h-3 w-3" />
               ) : (
                 <RefreshCw className="h-3 w-3" />
               )}
@@ -342,7 +342,7 @@ function DetailBody({
       <div className="border-t border-border p-3">
         <label
           htmlFor="job-notes"
-          className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-slate-400"
+          className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-muted-foreground"
         >
           Private note
         </label>
@@ -363,12 +363,12 @@ function DetailBody({
             disabled={!notesDirty || patch.isPending}
             onClick={saveNotes}
           >
-            {patch.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : null}
+            {patch.isPending ? <Loader2 className="h-3 w-3" /> : null}
             Save note
           </Button>
         </div>
         <Separator className="mt-2" />
-        <p className="mt-1.5 truncate text-[9.5px] text-slate-400" title={job.canonical_url}>
+        <p className="mt-1.5 truncate text-[9.5px] text-muted-foreground" title={job.canonical_url}>
           {job.canonical_url}
         </p>
       </div>
@@ -388,16 +388,16 @@ export function JobDetail({
   const job = useJob(jobId, searchId)
 
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+    <div className="flex h-full min-h-0 flex-col overflow-hidden border border-border bg-card">
       <div className="flex items-center justify-between border-b border-border px-4 py-2">
-        <span className="text-[11px] font-semibold text-slate-700">
+        <span className="text-[11px] font-semibold text-foreground">
           Job details
         </span>
         {onClose ? (
           <button
             type="button"
             onClick={onClose}
-            className="rounded p-1 text-slate-400 hover:bg-muted hover:text-slate-700 lg:hidden"
+            className="p-1 text-muted-foreground hover:bg-muted hover:text-foreground lg:hidden"
             aria-label="Close details"
           >
             <X className="h-4 w-4" />
@@ -415,16 +415,16 @@ export function JobDetail({
         </div>
       ) : job.isLoading ? (
         <div className="space-y-3 p-4">
-          <div className="skeleton h-5 w-2/3 rounded" />
-          <div className="skeleton h-3 w-1/2 rounded" />
-          <div className="skeleton h-20 w-full rounded-lg" />
-          <div className="skeleton h-3 w-full rounded" />
-          <div className="skeleton h-3 w-5/6 rounded" />
+          <div className="skeleton h-5 w-2/3" />
+          <div className="skeleton h-3 w-1/2" />
+          <div className="skeleton h-20 w-full" />
+          <div className="skeleton h-3 w-full" />
+          <div className="skeleton h-3 w-5/6" />
         </div>
       ) : job.isError ? (
         <div className="flex flex-1 items-center justify-center p-4 text-center">
           <div>
-            <p className="text-xs font-medium text-rose-600">
+            <p className="text-xs font-medium text-rose-300">
               Could not load this job.
             </p>
             <Button

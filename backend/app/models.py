@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from sqlalchemy import (
     Boolean,
+    Float,
     ForeignKey,
     Index,
     Integer,
@@ -66,6 +67,11 @@ class Job(Base):
     salary: Mapped[str | None] = mapped_column(Text)
     employment_type: Mapped[str | None] = mapped_column(String(64))
     experience_text: Mapped[str | None] = mapped_column(String(128))
+    experience_min: Mapped[int | None] = mapped_column(Integer)
+    experience_max: Mapped[int | None] = mapped_column(Integer)
+    salary_min_lpa: Mapped[float | None] = mapped_column(Float)
+    salary_max_lpa: Mapped[float | None] = mapped_column(Float)
+    work_mode: Mapped[str | None] = mapped_column(String(16))
     remote: Mapped[int | None] = mapped_column(Integer)
     posted_at: Mapped[str | None] = mapped_column(String(40))
     posted_text: Mapped[str | None] = mapped_column(String(128))
@@ -88,6 +94,9 @@ class Job(Base):
         Index("ix_jobs_platform", "platform"),
         Index("ix_jobs_company", "company"),
         Index("ix_jobs_dedupe_key", "dedupe_key"),
+        Index("ix_jobs_experience_min", "experience_min"),
+        Index("ix_jobs_salary_min", "salary_min_lpa"),
+        Index("ix_jobs_work_mode", "work_mode"),
     )
 
 

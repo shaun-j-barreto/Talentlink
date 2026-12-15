@@ -15,14 +15,14 @@ export function SearchHistory({
   const items = searches.data ?? []
 
   return (
-    <aside className="rounded-xl border border-border bg-card shadow-sm">
+    <aside className="border border-border bg-card">
       <div className="flex items-center gap-1.5 border-b border-border px-3 py-2">
-        <History className="h-3 w-3 text-slate-400" />
-        <h2 className="text-[11px] font-semibold text-slate-700">
+        <History className="h-3 w-3 text-muted-foreground" />
+        <h2 className="text-[11px] font-semibold text-foreground">
           Recent searches
         </h2>
         {searches.isFetching ? (
-          <Loader2 className="ml-auto h-3 w-3 animate-spin text-slate-300" />
+          <Loader2 className="ml-auto h-3 w-3 text-muted-foreground" />
         ) : null}
       </div>
 
@@ -30,8 +30,8 @@ export function SearchHistory({
         <div className="space-y-2 p-3">
           {Array.from({ length: 4 }).map((_, index) => (
             <div key={index} className="space-y-1.5">
-              <div className="skeleton h-2.5 w-3/4 rounded" />
-              <div className="skeleton h-2 w-1/2 rounded" />
+              <div className="skeleton h-2.5 w-3/4" />
+              <div className="skeleton h-2 w-1/2" />
             </div>
           ))}
         </div>
@@ -51,19 +51,21 @@ export function SearchHistory({
                   onClick={() => onSelect(search.id)}
                   title={`${search.params.keywords.join(', ')} · ${formatDateTime(search.created_at)}`}
                   className={cn(
-                    'w-full border-b border-border/60 px-3 py-2 text-left transition last:border-b-0',
-                    active ? 'bg-indigo-50/80' : 'hover:bg-muted/60',
+                    'w-full border-b border-border px-3 py-2 text-left last:border-b-0',
+                    active
+                      ? 'border-l-2 border-l-primary bg-accent'
+                      : 'hover:bg-muted/60',
                   )}
                 >
                   <div className="flex items-center gap-1.5">
                     <span
-                      className={cn('h-1.5 w-1.5 shrink-0 rounded-full', badge.dot)}
+                      className={cn('h-1.5 w-1.5 shrink-0', badge.dot)}
                     />
-                    <span className="truncate text-[11px] font-medium text-slate-700">
+                    <span className="truncate text-[11px] font-medium text-foreground">
                       {search.params.keywords.join(', ')}
                     </span>
                   </div>
-                  <div className="mt-0.5 flex items-center justify-between gap-1 pl-3 text-[9.5px] text-slate-400">
+                  <div className="mt-0.5 flex items-center justify-between gap-1 pl-3 text-[9.5px] text-muted-foreground">
                     <span className="truncate">
                       {search.params.location ?? 'Anywhere'} ·{' '}
                       {formatDateTime(search.created_at)}

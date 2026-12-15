@@ -20,6 +20,13 @@ Milestone 2 is complete: **Naukri** is live, alongside the built-in **Demo
 (sample data)** platform. Remaining portals report `implemented: false` and are
 skipped cleanly with an `unavailable` note, so selecting them is harmless.
 
+The interface is dark-only, uses square edges, and has no animation. Result
+filtering happens on stored data: experience and salary ranges (with an
+"include unknown values" option), work mode, employment type, posted window,
+company/location text, minimum match score, has-description, new-only, portal,
+status, and sort. The same filters drive the list, its totals, and CSV export,
+so filtering never triggers a re-scrape.
+
 | Milestone | Scope | Status |
 | --- | --- | --- |
 | M0 | Repository scaffold, tooling, database, migrations | Done |
@@ -72,7 +79,9 @@ Open <http://127.0.0.1:8000> (production build) or
    streams per portal; the first run may take a minute for three keywords.
 4. Open a result to read the JD snippet, save the job, mark it applied, or add
    a private note.
-5. Export the filtered list with the **CSV** button.
+5. Refine the list in place with **Filters** (experience, salary, work mode,
+   posted window, score, and more). The **CSV** button exports exactly what the
+   filters currently match.
 
 For an offline, deterministic walkthrough, select **Demo (sample data)**. It
 generates 24 sample jobs with mixed dates, locations, and descriptions and
@@ -149,7 +158,7 @@ cd frontend && npm run build && npm test
 # Exercise an adapter without touching the database (window opens unless
 # --headless is passed).
 cd backend && .venv/bin/python -m app.cli scrape naukri devops sre \
-  --location India --days 7 --max-jobs 20 --headless
+  --location India --days 7 --max-jobs 20 --exp-min 3 --exp-max 6 --headless
 ```
 
 ## Configuration

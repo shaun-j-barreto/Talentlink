@@ -51,7 +51,8 @@ describe('toSearchParams', () => {
       location: 'India',
       recency: { type: 'hours', value: 12 },
       platforms: ['fake'],
-      experience_years: 5,
+      experience_min: 5,
+      experience_max: 8,
       remote: false,
       filters: {
         title_include: ['devops'],
@@ -68,6 +69,23 @@ describe('toSearchParams', () => {
     }
     const rebuilt = toSearchParams(formFromParams(params))
     expect(rebuilt).toEqual(params)
+  })
+
+  it('builds and validates an experience range', () => {
+    const form = {
+      ...defaultForm(),
+      keywords: 'devops',
+      experienceMin: '3',
+      experienceMax: '8',
+    }
+    const params = toSearchParams(form)
+    expect(params.experience_min).toBe(3)
+    expect(params.experience_max).toBe(8)
+    expect(validateForm(form)).toBeNull()
+
+    expect(
+      validateForm({ ...form, experienceMin: '9', experienceMax: '4' }),
+    ).toMatch(/experience/i)
   })
 
   it('validates missing keywords and platforms', () => {

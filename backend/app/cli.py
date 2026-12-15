@@ -58,6 +58,8 @@ async def _scrape(args: argparse.Namespace) -> int:
         location=args.location,
         recency=DaysRecency(value=args.days),
         platforms=[args.platform],
+        experience_min=args.exp_min,
+        experience_max=args.exp_max,
         remote=True if args.remote else None,
         max_per_platform=args.max_jobs,
         jd="lazy",
@@ -134,6 +136,8 @@ def main(argv: list[str] | None = None) -> int:
     scrape.add_argument("--location", default="India")
     scrape.add_argument("--days", type=int, default=7)
     scrape.add_argument("--max-jobs", type=int, default=20)
+    scrape.add_argument("--exp-min", type=int, default=None)
+    scrape.add_argument("--exp-max", type=int, default=None)
     scrape.add_argument(
         "--remote", action="store_true", help="Ask for remote-only listings"
     )

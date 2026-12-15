@@ -23,7 +23,8 @@ export interface FormState {
   from: string
   to: string
   platforms: string[]
-  experienceYears: string
+  experienceMin: string
+  experienceMax: string
   remote: 'any' | 'remote' | 'onsite'
   jd: JdMode
   maxPerPlatform: number
@@ -57,7 +58,8 @@ export function defaultForm(settings?: AppSettings): FormState {
     from: recency.type === 'custom' ? recency.from : toDateInput(weekAgo),
     to: recency.type === 'custom' ? recency.to : toDateInput(today),
     platforms: settings?.defaults.platforms ?? ['naukri'],
-    experienceYears: '',
+    experienceMin: '',
+    experienceMax: '',
     remote: 'any',
     jd: settings?.defaults.jd_mode ?? 'lazy',
     maxPerPlatform: settings?.defaults.max_per_platform ?? 100,
@@ -94,6 +96,13 @@ function buildRecency(form: FormState): Recency {
   }
 }
 
+function optionalExperience(value: string): number | null {
+  if (value.trim() === '') return null
+  const parsed = Number(value)
+  if (!Number.isFinite(parsed)) return null
+  return Math.max(0, Math.min(60, Math.round(parsed)))
+}
+
 export function toSearchParams(form: FormState): SearchParams {
   const filters: SearchFilters = {
     title_include: splitList(form.titleInclude),
@@ -110,10 +119,8 @@ export function toSearchParams(form: FormState): SearchParams {
     location: form.location.trim() || null,
     recency: buildRecency(form),
     platforms: form.platforms,
-    experience_years:
-      form.experienceYears.trim() === ''
-        ? null
-        : Number(form.experienceYears),
+    experience_min: optionalExperience(form.experienceMin),
+    experience_max: optionalExperience(form.experienceMax),
     remote: form.remote === 'any' ? null : form.remote === 'remote',
     filters,
     jd: form.jd,
@@ -135,6 +142,11 @@ export function validateForm(form: FormState): string | null {
   if (form.location.trim() === '' && form.remote !== 'remote') {
     return 'Add a location or choose remote-only.'
   }
+  const expMin = optionalExperience(form.experienceMin)
+  const expMax = optionalExperience(form.experienceMax)
+  if (expMin !== null && expMax !== null && expMin > expMax) {
+    return 'Experience minimum cannot exceed the maximum.'
+  }
   return null
 }
 
@@ -150,8 +162,10 @@ export function formFromParams(params: SearchParams): FormState {
     from: recency.type === 'custom' ? recency.from : defaultForm().from,
     to: recency.type === 'custom' ? recency.to : defaultForm().to,
     platforms: params.platforms,
-    experienceYears:
-      params.experience_years === null ? '' : String(params.experience_years),
+    experienceMin:
+      params.experience_min === null ? '' : String(params.experience_min),
+    experienceMax:
+      params.experience_max === null ? '' : String(params.experience_max),
     remote:
       params.remote === null ? 'any' : params.remote ? 'remote' : 'onsite',
     jd: params.jd,
@@ -248,11 +262,11 @@ export function SearchForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="rounded-xl border border-border bg-card shadow-sm"
+      className="border border-border bg-card"
     >
       <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5">
-        <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-700">
-          <Search className="h-3.5 w-3.5 text-indigo-500" />
+        <span className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+          <Search className="h-3.5 w-3.5 text-primary" />
           New search
         </span>
         <span className="hidden text-[11px] text-muted-foreground sm:inline">
@@ -262,16 +276,16 @@ export function SearchForm({
           type="button"
           onClick={() => setAdvanced((value) => !value)}
           className={cn(
-            'ml-auto inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[11px] font-medium transition',
+            'ml-auto inline-flex items-center gap-1.5 px-2 py-1 text-[11px] font-medium',
             advanced
-              ? 'bg-indigo-50 text-indigo-700'
-              : 'text-slate-500 hover:bg-muted hover:text-slate-800',
+              ? 'bg-accent text-accent-foreground'
+              : 'text-muted-foreground hover:bg-muted hover:text-foreground',
           )}
         >
           <SlidersHorizontal className="h-3 w-3" />
           Filters
           <ChevronDown
-            className={cn('h-3 w-3 transition', advanced && 'rotate-180')}
+            className={cn('h-3 w-3', advanced && 'rotate-180')}
           />
         </button>
       </div>
@@ -395,7 +409,7 @@ export function SearchForm({
 
       <div className="border-t border-border px-4 py-3">
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="mr-1 text-[11px] font-medium text-slate-600">
+          <span className="mr-1 text-[11px] font-medium text-muted-foreground">
             Portals
           </span>
           {implemented.map((platform) => {
@@ -407,17 +421,17 @@ export function SearchForm({
                 aria-pressed={selected}
                 onClick={() => togglePlatform(platform.id)}
                 className={cn(
-                  'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition',
+                  'inline-flex items-center gap-1.5 border px-2.5 py-1 text-[11px] font-medium',
                   selected
-                    ? 'border-indigo-300 bg-indigo-50 text-indigo-700 shadow-sm'
-                    : 'border-border bg-white text-slate-600 hover:border-slate-300',
+                    ? 'border-primary bg-accent text-accent-foreground'
+                    : 'border-border bg-transparent text-muted-foreground hover:border-border-strong hover:text-foreground',
                 )}
                 title={platform.note || platform.label}
               >
                 <span
                   className={cn(
-                    'h-1.5 w-1.5 rounded-full',
-                    selected ? 'bg-indigo-500' : 'bg-slate-300',
+                    'h-1.5 w-1.5',
+                    selected ? 'bg-primary' : 'bg-border-strong',
                   )}
                 />
                 {platform.label}
@@ -427,7 +441,7 @@ export function SearchForm({
           {soon.map((platform) => (
             <span
               key={platform.id}
-              className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-border px-2.5 py-1 text-[11px] text-slate-400"
+              className="inline-flex items-center gap-1.5 border border-dashed border-border px-2.5 py-1 text-[11px] text-muted-foreground"
               title={platform.note || `${platform.label} ships in a later milestone`}
             >
               {platform.label}
@@ -502,18 +516,34 @@ export function SearchForm({
               placeholder="Staffing agency"
             />
           </div>
-          <div className="md:col-span-2">
-            <Label htmlFor="experience">Min experience</Label>
-            <Input
-              id="experience"
-              type="number"
-              min={0}
-              max={60}
-              className="mt-1"
-              value={form.experienceYears}
-              onChange={(event) => set('experienceYears', event.target.value)}
-              placeholder="years"
-            />
+          <div className="md:col-span-4">
+            <Label>Experience range</Label>
+            <div className="mt-1 grid grid-cols-2 gap-2">
+              <Input
+                id="experienceMin"
+                aria-label="Minimum experience"
+                type="number"
+                min={0}
+                max={60}
+                value={form.experienceMin}
+                onChange={(event) =>
+                  set('experienceMin', event.target.value)
+                }
+                placeholder="From"
+              />
+              <Input
+                id="experienceMax"
+                aria-label="Maximum experience"
+                type="number"
+                min={0}
+                max={60}
+                value={form.experienceMax}
+                onChange={(event) =>
+                  set('experienceMax', event.target.value)
+                }
+                placeholder="To"
+              />
+            </div>
           </div>
           <div className="md:col-span-2">
             <Label htmlFor="workMode">Work mode</Label>
@@ -547,7 +577,7 @@ export function SearchForm({
           </div>
 
           <div className="flex flex-wrap items-end gap-4 md:col-span-6">
-            <label className="flex items-center gap-2 text-[11px] text-slate-600">
+            <label className="flex items-center gap-2 text-[11px] text-muted-foreground">
               <Checkbox
                 checked={form.includeUnknownDates}
                 onChange={(event) =>
@@ -557,7 +587,7 @@ export function SearchForm({
               Keep jobs with unknown post dates
             </label>
           </div>
-          <div className="md:col-span-3">
+          <div className="md:col-span-2">
             <Label htmlFor="jd">Job description</Label>
             <Select
               id="jd"
@@ -570,7 +600,7 @@ export function SearchForm({
               <option value="eager">Fetch during scan</option>
             </Select>
           </div>
-          <div className="md:col-span-3">
+          <div className="md:col-span-2">
             <Label htmlFor="maxPerPlatform">Max per portal</Label>
             <Input
               id="maxPerPlatform"
@@ -589,7 +619,7 @@ export function SearchForm({
 
       <div className="flex flex-wrap items-center gap-3 border-t border-border px-4 py-3">
         {error ? (
-          <p className="mr-auto text-[11px] font-medium text-rose-600">{error}</p>
+          <p className="mr-auto text-[11px] font-medium text-rose-300">{error}</p>
         ) : (
           <p className="mr-auto text-[11px] text-muted-foreground">
             Naukri is live. More portals arrive in later milestones. Nothing is

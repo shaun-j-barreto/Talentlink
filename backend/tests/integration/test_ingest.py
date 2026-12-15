@@ -34,6 +34,9 @@ def _raw(index: int, *, age: str | None = "2 days ago", title: str = "DevOps Eng
         posted_text=age,
         description="Kubernetes and terraform on AWS.",
         description_html="<p>Kubernetes and terraform on AWS.</p>",
+        experience_text="3-8 Yrs",
+        salary="₹18–25 LPA",
+        employment_type="Full-time",
         apply_type="external",
     )
 
@@ -85,10 +88,42 @@ async def test_ingest_filters_and_stores(sessionmaker, fixed_now, tz):
         assert job is not None
         assert job.posted_confidence == "relative"
         assert job.jd_status == "ok"
+        assert job.experience_min == 3
+        assert job.experience_max == 8
+        assert job.salary_min_lpa == 18.0
+        assert job.salary_max_lpa == 25.0
+        assert job.work_mode == "onsite"
+        assert job.employment_type == "full-time"
         result = await session.scalar(select(SearchResult))
         assert result is not None
         assert result.is_new is True
         assert result.match_score and result.match_score > 0
+
+
+async def test_search_experience_range_skips_non_overlapping_jobs(
+    sessionmaker, fixed_now, tz
+):
+    params = _params(experience_min=10, experience_max=20)
+    async with sessionmaker() as session:
+        search = await _search(session, params, to_iso(fixed_now))
+        stats = await ingest_jobs(
+            session,
+            search=search,
+            params=params,
+            platform="fake",
+            raw_jobs=[_raw(1)],
+            weights=ScoringWeights(),
+            now=fixed_now,
+            tz=tz,
+        )
+        await session.commit()
+        assert stats.scraped == 1
+        assert stats.matched == 0
+        assert await session.scalar(select(func.count()).select_from(Job)) == 1
+        assert (
+            await session.scalar(select(func.count()).select_from(SearchResult))
+            == 0
+        )
 
 
 async def test_ingest_dedupes_same_url(sessionmaker, fixed_now, tz):

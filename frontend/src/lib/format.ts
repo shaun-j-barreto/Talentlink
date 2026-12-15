@@ -110,33 +110,33 @@ export const SEARCH_STATUS: Record<
 > = {
   queued: {
     label: 'Queued',
-    className: 'bg-slate-100 text-slate-600 border-slate-200',
-    dot: 'bg-slate-400',
+    className: 'bg-muted text-muted-foreground border-border',
+    dot: 'bg-border-strong',
   },
   running: {
     label: 'Running',
-    className: 'bg-indigo-50 text-indigo-700 border-indigo-200',
-    dot: 'bg-indigo-500 animate-pulse',
+    className: 'bg-sky-950/50 text-sky-300 border-sky-900',
+    dot: 'bg-sky-400',
   },
   done: {
     label: 'Done',
-    className: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    dot: 'bg-emerald-500',
+    className: 'bg-emerald-950/50 text-emerald-300 border-emerald-900',
+    dot: 'bg-emerald-400',
   },
   partial: {
     label: 'Partial',
-    className: 'bg-amber-50 text-amber-700 border-amber-200',
-    dot: 'bg-amber-500',
+    className: 'bg-amber-950/50 text-amber-300 border-amber-900',
+    dot: 'bg-amber-400',
   },
   failed: {
     label: 'Failed',
-    className: 'bg-rose-50 text-rose-700 border-rose-200',
-    dot: 'bg-rose-500',
+    className: 'bg-rose-950/50 text-rose-300 border-rose-900',
+    dot: 'bg-rose-400',
   },
   cancelled: {
     label: 'Cancelled',
-    className: 'bg-slate-100 text-slate-600 border-slate-200',
-    dot: 'bg-slate-400',
+    className: 'bg-muted text-muted-foreground border-border',
+    dot: 'bg-border-strong',
   },
 }
 
@@ -144,11 +144,11 @@ export const JOB_STATUS: Record<
   JobStatus,
   { label: string; className: string }
 > = {
-  new: { label: 'New', className: 'text-slate-500' },
-  saved: { label: 'Saved', className: 'text-amber-700' },
-  applied: { label: 'Applied', className: 'text-emerald-700' },
-  hidden: { label: 'Hidden', className: 'text-slate-400' },
-  rejected: { label: 'Rejected', className: 'text-rose-600' },
+  new: { label: 'New', className: 'text-muted-foreground' },
+  saved: { label: 'Saved', className: 'text-amber-300' },
+  applied: { label: 'Applied', className: 'text-emerald-300' },
+  hidden: { label: 'Hidden', className: 'text-muted-foreground' },
+  rejected: { label: 'Rejected', className: 'text-rose-300' },
 }
 
 export function applyTypeLabel(applyType: string | null): string {
@@ -158,10 +158,10 @@ export function applyTypeLabel(applyType: string | null): string {
 }
 
 export function scoreTone(score: number | null): string {
-  if (score === null) return 'bg-slate-100 text-slate-500 border-slate-200'
-  if (score >= 0.75) return 'bg-emerald-50 text-emerald-700 border-emerald-200'
-  if (score >= 0.5) return 'bg-indigo-50 text-indigo-700 border-indigo-200'
-  return 'bg-slate-50 text-slate-600 border-slate-200'
+  if (score === null) return 'bg-muted text-muted-foreground border-border'
+  if (score >= 0.75) return 'bg-emerald-950/50 text-emerald-300 border-emerald-900'
+  if (score >= 0.5) return 'bg-sky-950/50 text-sky-300 border-sky-900'
+  return 'bg-muted text-muted-foreground border-border'
 }
 
 export function formatCount(count: number, noun: string): string {

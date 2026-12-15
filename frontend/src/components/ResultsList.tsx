@@ -6,17 +6,92 @@ import {
   Loader2,
   SearchX,
   ServerCrash,
+  SlidersHorizontal,
 } from 'lucide-react'
 
 import { api } from '@/api/client'
 import { useSearchJobs } from '@/api/queries'
-import type { JobStatus, JobSummary, SearchOut, SortOrder } from '@/api/types'
+import type { JobQuery, JobSummary, SearchOut } from '@/api/types'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/feedback'
 import { formatCount } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import { FilterBar } from './FilterBar'
 import { JobCard } from './JobCard'
+import {
+  activeFilterCount,
+  defaultResultFilters,
+  ResultsFilters,
+  type ResultFilterState,
+} from './ResultsFilters'
+
+function useDebouncedValue<T>(value: T, delay = 250): T {
+  const [debounced, setDebounced] = useState(value)
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebounced(value), delay)
+    return () => window.clearTimeout(timer)
+  }, [value, delay])
+  return debounced
+}
+
+function optionalInt(value: string): number | null {
+  if (value.trim() === '') return null
+  const parsed = Number(value)
+  return Number.isFinite(parsed) ? Math.max(0, Math.round(parsed)) : null
+}
+
+function optionalFloat(value: string): number | null {
+  if (value.trim() === '') return null
+  const parsed = Number(value)
+  return Number.isFinite(parsed) ? Math.max(0, parsed) : null
+}
+
+const POSTED_HOURS: Record<string, number | null> = {
+  '24h': 24,
+  '3d': 72,
+  '7d': 168,
+  '30d': 720,
+}
+
+function queryFromFilters(filters: ResultFilterState): JobQuery {
+  return {
+    sort: filters.sort,
+    platform: filters.platform || null,
+    status: filters.status || null,
+    q: filters.q.trim() || null,
+    company: filters.company.trim() || null,
+    location: filters.location.trim() || null,
+    experience_min: optionalInt(filters.experienceMin),
+    experience_max: optionalInt(filters.experienceMax),
+    salary_min: optionalFloat(filters.salaryMin),
+    salary_max: optionalFloat(filters.salaryMax),
+    include_unknown: filters.includeUnknown,
+    work_mode: filters.workMode || null,
+    employment_type: filters.employmentType || null,
+    has_jd: filters.hasJd ? true : null,
+    new_only: filters.newOnly,
+    posted_within_hours:
+      filters.postedWithin === 'custom'
+        ? null
+        : (POSTED_HOURS[filters.postedWithin] ?? null),
+    posted_from:
+      filters.postedWithin === 'custom'
+        ? filters.postedFrom || null
+        : null,
+    posted_to:
+      filters.postedWithin === 'custom' ? filters.postedTo || null : null,
+    min_score: filters.minScore > 0 ? filters.minScore : null,
+  }
+}
+
+function exportParams(query: JobQuery): Record<string, string> {
+  const params: Record<string, string> = {}
+  for (const [key, value] of Object.entries(query)) {
+    if (key === 'sort' || key === 'limit' || key === 'offset') continue
+    if (value === undefined || value === null || value === '') continue
+    params[key] = String(value)
+  }
+  return params
+}
 
 export function ResultsList({
   search,
@@ -27,28 +102,21 @@ export function ResultsList({
   selectedJobId: number | null
   onSelectJob: (job: JobSummary) => void
 }) {
-  const [sort, setSort] = useState<SortOrder>('newest')
-  const [platform, setPlatform] = useState('')
-  const [status, setStatus] = useState<JobStatus | ''>('')
-  const [q, setQ] = useState('')
+  const [draft, setDraft] = useState<ResultFilterState>(defaultResultFilters)
+  const [expanded, setExpanded] = useState(false)
+  const filters = useDebouncedValue(draft)
+  const query = useMemo(() => queryFromFilters(filters), [filters])
+  const queryKey = useMemo(() => JSON.stringify(query), [query])
   const scrollRef = useRef<HTMLDivElement>(null)
 
-  const jobs = useSearchJobs(search.id, sort, platform, status)
+  const jobs = useSearchJobs(search.id, query)
   const items = useMemo(
     () => (jobs.data?.pages ?? []).flatMap((page) => page.items),
     [jobs.data],
   )
-  const needle = q.trim().toLowerCase()
-  const rows = useMemo(() => {
-    if (!needle) return items
-    return items.filter((job) =>
-      [job.title, job.company, job.location, job.salary, job.employment_type]
-        .filter(Boolean)
-        .some((value) => String(value).toLowerCase().includes(needle)),
-    )
-  }, [items, needle])
 
   const total = jobs.data?.pages[0]?.total ?? 0
+  const active = activeFilterCount(draft)
 
   useEffect(() => {
     // The run manager writes results after the initial query fires. Refresh
@@ -58,8 +126,12 @@ export function ResultsList({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search.status, search.result_count])
 
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ top: 0 })
+  }, [queryKey])
+
   const virtualizer = useVirtualizer({
-    count: rows.length,
+    count: items.length,
     getScrollElement: () => scrollRef.current,
     estimateSize: () => 118,
     overscan: 6,
@@ -75,14 +147,14 @@ export function ResultsList({
     }
   }
 
-  const active = search.status === 'queued' || search.status === 'running'
-  const hasFilters = platform !== '' || status !== '' || needle !== ''
+  const running = search.status === 'queued' || search.status === 'running'
+  const filterParams = useMemo(() => exportParams(query), [query])
 
   return (
-    <section className="flex min-h-0 flex-col overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+    <section className="flex min-h-0 flex-col overflow-hidden border border-border bg-card">
       <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-2">
         <div className="flex items-baseline gap-2">
-          <h2 className="text-xs font-semibold text-slate-800">Results</h2>
+          <h2 className="text-xs font-semibold text-foreground">Results</h2>
           {search.result_count > 0 ? (
             <span className="text-[10px] text-muted-foreground">
               {formatCount(search.result_count, 'job')} matched
@@ -90,30 +162,44 @@ export function ResultsList({
             </span>
           ) : null}
         </div>
-        <a
-          href={api.exportUrl(search.id, {
-            ...(platform ? { platform } : {}),
-            ...(status ? { status } : {}),
-          })}
-          className="inline-flex items-center gap-1 rounded px-1.5 py-1 text-[10px] font-medium text-slate-500 transition hover:bg-muted hover:text-slate-800"
-          title="Download the current results as CSV"
-        >
-          <Download className="h-3 w-3" />
-          CSV
-        </a>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => setExpanded((value) => !value)}
+            aria-expanded={expanded}
+            className={cn(
+              'inline-flex h-6 items-center gap-1.5 border px-2 text-[10px] font-medium',
+              active > 0
+                ? 'border-primary bg-accent text-accent-foreground'
+                : 'border-border text-muted-foreground hover:bg-muted hover:text-foreground',
+            )}
+          >
+            <SlidersHorizontal className="h-3 w-3" />
+            Filters
+            {active > 0 ? (
+              <span className="border border-primary px-1 tabular-nums">
+                {active}
+              </span>
+            ) : null}
+          </button>
+          <a
+            href={api.exportUrl(search.id, filterParams)}
+            className="inline-flex items-center gap-1 px-1.5 py-1 text-[10px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+            title="Download the current results as CSV"
+          >
+            <Download className="h-3 w-3" />
+            CSV
+          </a>
+        </div>
       </div>
 
-      <FilterBar
+      <ResultsFilters
         total={total}
-        sort={sort}
-        onSort={setSort}
-        platform={platform}
-        onPlatform={setPlatform}
+        filters={draft}
         platforms={search.params.platforms}
-        status={status}
-        onStatus={setStatus}
-        q={q}
-        onQ={setQ}
+        expanded={expanded}
+        onChange={setDraft}
+        onClear={() => setDraft(defaultResultFilters())}
       />
 
       <div
@@ -124,16 +210,13 @@ export function ResultsList({
         {jobs.isLoading ? (
           <div className="space-y-px">
             {Array.from({ length: 7 }).map((_, index) => (
-              <div
-                key={index}
-                className="border-b border-border/60 px-3 py-3"
-              >
+              <div key={index} className="border-b border-border px-3 py-3">
                 <div className="flex gap-2.5">
-                  <div className="skeleton h-9 w-9 rounded-lg" />
+                  <div className="skeleton h-9 w-9" />
                   <div className="flex-1 space-y-2">
-                    <div className="skeleton h-3.5 w-2/3 rounded" />
-                    <div className="skeleton h-2.5 w-1/3 rounded" />
-                    <div className="skeleton h-2.5 w-1/2 rounded" />
+                    <div className="skeleton h-3.5 w-2/3" />
+                    <div className="skeleton h-2.5 w-1/3" />
+                    <div className="skeleton h-2.5 w-1/2" />
                   </div>
                 </div>
               </div>
@@ -150,8 +233,8 @@ export function ResultsList({
               </Button>
             }
           />
-        ) : rows.length === 0 ? (
-          hasFilters ? (
+        ) : items.length === 0 ? (
+          active > 0 ? (
             <EmptyState
               icon={<SearchX className="h-5 w-5" />}
               title="No jobs match these filters"
@@ -160,19 +243,15 @@ export function ResultsList({
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => {
-                    setPlatform('')
-                    setStatus('')
-                    setQ('')
-                  }}
+                  onClick={() => setDraft(defaultResultFilters())}
                 >
                   Clear filters
                 </Button>
               }
             />
-          ) : active ? (
+          ) : running ? (
             <EmptyState
-              icon={<Loader2 className="h-5 w-5 animate-spin" />}
+              icon={<Loader2 className="h-5 w-5" />}
               title="Scanning portals"
               description="Results appear here as each portal finishes. You can open a job as soon as it arrives."
             />
@@ -189,7 +268,7 @@ export function ResultsList({
             style={{ height: `${virtualizer.getTotalSize()}px` }}
           >
             {virtualizer.getVirtualItems().map((virtualRow) => {
-              const job = rows[virtualRow.index]
+              const job = items[virtualRow.index]
               if (!job) return null
               return (
                 <div
@@ -211,8 +290,8 @@ export function ResultsList({
         )}
 
         {jobs.isFetchingNextPage ? (
-          <div className="flex items-center justify-center gap-2 py-2 text-[10px] text-slate-400">
-            <Loader2 className="h-3 w-3 animate-spin" />
+          <div className="flex items-center justify-center gap-2 py-2 text-[10px] text-muted-foreground">
+            <Loader2 className="h-3 w-3" />
             Loading more…
           </div>
         ) : null}
@@ -220,11 +299,11 @@ export function ResultsList({
 
       <div className="flex items-center justify-between border-t border-border px-3 py-1.5 text-[10px] text-muted-foreground">
         <span>
-          {rows.length} shown
-          {needle ? ` (filtered from ${items.length})` : ''}
+          {items.length} shown
+          {active > 0 ? ' · filtered' : ''}
         </span>
-        <span className={cn('tabular-nums', active && 'text-indigo-600')}>
-          {active ? 'updating live' : `${total} total`}
+        <span className={cn('tabular-nums', running && 'text-primary')}>
+          {running ? 'updating live' : `${total} total`}
         </span>
       </div>
     </section>

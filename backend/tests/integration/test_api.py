@@ -79,6 +79,37 @@ async def test_api_end_to_end(api_settings):
             assert job["canonical_url"].startswith("https://")
             assert job["status"] == "new"
 
+            filtered = await client.get(
+                f"/api/searches/{search_id}/jobs",
+                params={"experience_min": 50},
+            )
+            assert filtered.status_code == 200
+            assert filtered.json()["total"] == 0
+
+            with_jd = await client.get(
+                f"/api/searches/{search_id}/jobs",
+                params={"has_jd": True},
+            )
+            assert with_jd.json()["total"] == jobs["total"]
+            without_jd = await client.get(
+                f"/api/searches/{search_id}/jobs",
+                params={"has_jd": False},
+            )
+            assert without_jd.json()["total"] == 0
+
+            empty_export = await client.get(
+                "/api/export",
+                params={"search_id": search_id, "experience_min": 50},
+            )
+            assert empty_export.status_code == 200
+            assert len(empty_export.text.splitlines()) == 1
+
+            invalid_range = await client.get(
+                f"/api/searches/{search_id}/jobs",
+                params={"experience_min": 10, "experience_max": 2},
+            )
+            assert invalid_range.status_code == 400
+
             detail = (
                 await client.get(
                     f"/api/jobs/{job['id']}", params={"search_id": search_id}
