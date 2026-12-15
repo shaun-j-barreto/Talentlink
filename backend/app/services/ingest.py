@@ -20,6 +20,7 @@ from .attributes import (
 )
 from .canonical import canonicalize, dedupe_key
 from .dates import parse_posted
+from .jd_extraction import extract_experience, extract_salary
 from .sanitize import ensure_html, plain_text
 from .scoring import evaluate_job
 
@@ -72,8 +73,25 @@ async def ingest_jobs(
             description = plain_text(description_html)
 
         apply_type = raw.apply_type if raw.apply_type in {"easy", "external"} else "unknown"
+
         experience_min, experience_max = parse_experience(raw.experience_text)
+        experience_source = (
+            "structured" if experience_min is not None else None
+        )
+        if experience_min is None and description:
+            extracted_experience = extract_experience(description)
+            if extracted_experience is not None:
+                experience_min, experience_max = extracted_experience
+                experience_source = "jd"
+
         salary_min_lpa, salary_max_lpa = parse_salary(raw.salary)
+        salary_source = "structured" if salary_min_lpa is not None else None
+        if salary_min_lpa is None and description:
+            extracted_salary = extract_salary(description)
+            if extracted_salary is not None:
+                salary_min_lpa, salary_max_lpa = extracted_salary
+                salary_source = "jd"
+
         work_mode = parse_work_mode(raw.location, raw.remote)
         employment_type = parse_employment_type(
             title, raw.employment_type, description
@@ -119,8 +137,10 @@ async def ingest_jobs(
                 experience_text=raw.experience_text,
                 experience_min=experience_min,
                 experience_max=experience_max,
+                experience_source=experience_source,
                 salary_min_lpa=salary_min_lpa,
                 salary_max_lpa=salary_max_lpa,
+                salary_source=salary_source,
                 work_mode=work_mode,
                 remote=raw.remote,
                 posted_at=posted_at,
@@ -147,12 +167,24 @@ async def ingest_jobs(
                     setattr(job, field, value)
             if employment_type:
                 job.employment_type = employment_type
-            if experience_min is not None:
+            existing_experience = job.experience_source == "structured" or (
+                job.experience_source is None and job.experience_min is not None
+            )
+            if experience_min is not None and not (
+                experience_source == "jd" and existing_experience
+            ):
                 job.experience_min = experience_min
                 job.experience_max = experience_max
-            if salary_min_lpa is not None:
+                job.experience_source = experience_source
+            existing_salary = job.salary_source == "structured" or (
+                job.salary_source is None and job.salary_min_lpa is not None
+            )
+            if salary_min_lpa is not None and not (
+                salary_source == "jd" and existing_salary
+            ):
                 job.salary_min_lpa = salary_min_lpa
                 job.salary_max_lpa = salary_max_lpa
+                job.salary_source = salary_source
             if raw.remote is not None:
                 job.remote = raw.remote
             job.work_mode = parse_work_mode(job.location, job.remote)

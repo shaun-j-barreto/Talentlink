@@ -198,6 +198,12 @@ class JobSummary(BaseModel):
     salary: str | None = None
     employment_type: str | None = None
     experience_text: str | None = None
+    experience_min: int | None = None
+    experience_max: int | None = None
+    experience_source: Literal["structured", "jd"] | None = None
+    salary_min_lpa: float | None = None
+    salary_max_lpa: float | None = None
+    salary_source: Literal["structured", "jd"] | None = None
     remote: int | None = None
     posted_at: str | None = None
     posted_text: str | None = None

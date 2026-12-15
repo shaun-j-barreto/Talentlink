@@ -5,12 +5,17 @@ import asyncio
 import sqlite3
 import sys
 
+from sqlalchemy import select
+
 from .config import get_settings
+from .db import create_engine, create_sessionmaker
+from .models import Job
 from .platforms import PLATFORM_IDS, PLATFORM_INFOS
 from .schemas import DaysRecency, SearchParams
 from .scrapers import BrowserManager, build_adapters
 from .scrapers.errors import AdapterError
 from .scrapers.protocol import AdapterContext
+from .services.jd_extraction import extract_experience, extract_salary
 from .services.login import LoginManager
 
 
@@ -131,6 +136,53 @@ def _check() -> int:
     return 0
 
 
+async def _enrich() -> int:
+    settings = get_settings()
+    settings.ensure_dirs()
+    engine = create_engine(settings)
+    maker = create_sessionmaker(engine)
+    scanned = experience = salary = 0
+    try:
+        async with maker() as session:
+            jobs = (
+                await session.scalars(
+                    select(Job).where(Job.description.is_not(None))
+                )
+            ).all()
+            for job in jobs:
+                scanned += 1
+                if (
+                    job.experience_min is None
+                    and job.experience_source != "structured"
+                    and job.description
+                ):
+                    found = extract_experience(job.description)
+                    if found is not None:
+                        job.experience_min, job.experience_max = found
+                        job.experience_source = "jd"
+                        experience += 1
+                if (
+                    job.salary_min_lpa is None
+                    and job.salary_source != "structured"
+                    and job.description
+                ):
+                    found_salary = extract_salary(job.description)
+                    if found_salary is not None:
+                        job.salary_min_lpa, job.salary_max_lpa = found_salary
+                        job.salary_source = "jd"
+                        salary += 1
+                if scanned % 200 == 0:
+                    await session.commit()
+            await session.commit()
+    finally:
+        await engine.dispose()
+    print(
+        f"scanned {scanned} job(s): "
+        f"{experience} experience value(s), {salary} salary value(s)"
+    )
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="app.cli", description="TalentLink CLI")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -140,6 +192,10 @@ def main(argv: list[str] | None = None) -> int:
 
     sub.add_parser("platforms", help="List supported platforms")
     sub.add_parser("check", help="Report database status")
+    sub.add_parser(
+        "enrich",
+        help="Re-parse stored job descriptions for salary and experience",
+    )
 
     scrape = sub.add_parser(
         "scrape", help="Run one adapter without touching the database"
@@ -165,6 +221,8 @@ def main(argv: list[str] | None = None) -> int:
         return _platforms()
     if args.command == "check":
         return _check()
+    if args.command == "enrich":
+        return asyncio.run(_enrich())
     if args.command == "scrape":
         return asyncio.run(_scrape(args))
     parser.print_help()

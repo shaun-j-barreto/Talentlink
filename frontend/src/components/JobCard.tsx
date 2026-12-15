@@ -5,10 +5,12 @@ import { Badge } from '@/components/ui/badge'
 import {
   applyTypeLabel,
   companyInitial,
+  experienceLabel,
   formatPosted,
   formatScore,
   JOB_STATUS,
   locationLabel,
+  salaryLabel,
   scoreTone,
 } from '@/lib/format'
 import { platformStyle } from '@/lib/platforms'
@@ -26,6 +28,7 @@ export function JobCard({
   const platform = platformStyle(job.platform)
   const reasons = job.matched_on?.reasons ?? []
   const status = JOB_STATUS[job.status]
+  const experience = experienceLabel(job)
 
   return (
     <div
@@ -78,8 +81,8 @@ export function JobCard({
                 {job.employment_type ? (
                   <span> · {job.employment_type}</span>
                 ) : null}
-                {job.experience_text ? (
-                  <span> · {job.experience_text}</span>
+                {experience ? (
+                  <span> · {experience}</span>
                 ) : null}
               </p>
             </div>
@@ -107,7 +110,7 @@ export function JobCard({
             </span>
             <span className="inline-flex items-center gap-1">
               <Wallet className="h-3 w-3 shrink-0" />
-              <span className="truncate">{job.salary ?? 'Not listed'}</span>
+              <span className="truncate">{salaryLabel(job)}</span>
             </span>
             <span className={cn('font-medium', status.className)}>
               {status.label}

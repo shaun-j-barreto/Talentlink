@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
 import { defaultForm, formFromParams, toSearchParams, validateForm } from '@/components/SearchForm'
-import { formatPosted, formatScore, locationLabel } from '@/lib/format'
-import type { SearchParams } from '@/api/types'
+import {
+  experienceLabel,
+  formatPosted,
+  formatScore,
+  locationLabel,
+  salaryLabel,
+} from '@/lib/format'
+import type { JobSummary, SearchParams } from '@/api/types'
 
 describe('toSearchParams', () => {
   it('splits comma separated fields and normalises the recency', () => {
@@ -118,6 +124,12 @@ describe('format helpers', () => {
         salary: null,
         employment_type: null,
         experience_text: null,
+        experience_min: null,
+        experience_max: null,
+        experience_source: null,
+        salary_min_lpa: null,
+        salary_max_lpa: null,
+        salary_source: null,
         remote: 1,
         posted_at: null,
         posted_text: null,
@@ -133,7 +145,69 @@ describe('format helpers', () => {
       }),
     ).toBe('Bengaluru · Remote')
   })
+
+  it('formats values extracted from a description', () => {
+    expect(
+      experienceLabel(
+        jobSummary({
+          experience_min: 3,
+          experience_max: 5,
+          experience_source: 'jd',
+        }),
+      ),
+    ).toBe('3–5 yrs')
+    expect(
+      experienceLabel(
+        jobSummary({ experience_min: 5, experience_source: 'jd' }),
+      ),
+    ).toBe('5+ yrs')
+    expect(
+      salaryLabel(
+        jobSummary({
+          salary_min_lpa: 12,
+          salary_max_lpa: 18,
+          salary_source: 'jd',
+        }),
+      ),
+    ).toBe('₹12–18 LPA')
+    expect(
+      salaryLabel(jobSummary({ salary_min_lpa: 15, salary_source: 'jd' })),
+    ).toBe('₹15 LPA+')
+    expect(salaryLabel(jobSummary())).toBe('Salary not listed')
+  })
 })
+
+function jobSummary(overrides: Partial<JobSummary> = {}): JobSummary {
+  return {
+    id: 1,
+    platform: 'fake',
+    title: 'x',
+    company: 'y',
+    location: 'Bengaluru',
+    salary: null,
+    employment_type: null,
+    experience_text: null,
+    experience_min: null,
+    experience_max: null,
+    experience_source: null,
+    salary_min_lpa: null,
+    salary_max_lpa: null,
+    salary_source: null,
+    remote: 0,
+    posted_at: null,
+    posted_text: null,
+    posted_confidence: 'unknown',
+    canonical_url: 'https://example.test',
+    apply_type: null,
+    jd_status: 'missing',
+    first_seen_at: todayIso(),
+    match_score: null,
+    matched_on: null,
+    is_new: true,
+    status: 'new',
+    ...overrides,
+  }
+}
 
 function todayIso() {
   return new Date().toISOString()

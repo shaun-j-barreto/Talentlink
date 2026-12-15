@@ -92,6 +92,32 @@ async def _duplicate_by_url(
     return await session.scalar(stmt)
 
 
+def _experience_text(job: Job) -> str | None:
+    if job.experience_text:
+        return job.experience_text
+    low, high = job.experience_min, job.experience_max
+    if low is None:
+        return None
+    if high is None:
+        return f"{low}+ yrs"
+    if low == high:
+        return f"{low} yrs"
+    return f"{low}-{high} yrs"
+
+
+def _salary_text(job: Job) -> str | None:
+    if job.salary:
+        return job.salary
+    low, high = job.salary_min_lpa, job.salary_max_lpa
+    if low is None:
+        return None
+    if high is None:
+        return f"₹{low:g} LPA+"
+    if low == high:
+        return f"₹{low:g} LPA"
+    return f"₹{low:g}-{high:g} LPA"
+
+
 def _snapshot_fields(job: Job) -> dict[str, object]:
     return {
         "title": job.title,
@@ -99,10 +125,10 @@ def _snapshot_fields(job: Job) -> dict[str, object]:
         "platform": job.platform,
         "job_url": job.canonical_url,
         "location": job.location,
-        "salary": job.salary,
+        "salary": _salary_text(job),
         "work_mode": job.work_mode,
         "employment_type": job.employment_type,
-        "experience_text": job.experience_text,
+        "experience_text": _experience_text(job),
         "jd_text": job.description,
     }
 

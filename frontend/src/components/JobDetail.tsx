@@ -21,11 +21,13 @@ import { EmptyState, Separator, Spinner } from '@/components/ui/feedback'
 import { Textarea } from '@/components/ui/input'
 import {
   applyTypeLabel,
+  experienceLabel,
   formatDateTime,
   formatPosted,
   formatScore,
   JOB_STATUS,
   locationLabel,
+  salaryLabel,
   scoreTone,
 } from '@/lib/format'
 import { platformStyle } from '@/lib/platforms'
@@ -184,12 +186,20 @@ function DetailBody({
           </div>
           <div>
             <dt className="text-muted-foreground">Salary</dt>
-            <dd className="text-foreground">{job.salary ?? 'Not listed'}</dd>
+            <dd className="text-foreground">
+              {salaryLabel(job)}
+              {job.salary_source === 'jd' ? (
+                <span className="text-muted-foreground"> · from JD</span>
+              ) : null}
+            </dd>
           </div>
           <div>
             <dt className="text-muted-foreground">Experience</dt>
             <dd className="text-foreground">
-              {job.experience_text ?? 'Not listed'}
+              {experienceLabel(job) ?? 'Not listed'}
+              {job.experience_source === 'jd' ? (
+                <span className="text-muted-foreground"> · from JD</span>
+              ) : null}
             </dd>
           </div>
           <div>

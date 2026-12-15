@@ -90,14 +90,98 @@ async def test_ingest_filters_and_stores(sessionmaker, fixed_now, tz):
         assert job.jd_status == "ok"
         assert job.experience_min == 3
         assert job.experience_max == 8
+        assert job.experience_source == "structured"
         assert job.salary_min_lpa == 18.0
         assert job.salary_max_lpa == 25.0
+        assert job.salary_source == "structured"
         assert job.work_mode == "onsite"
         assert job.employment_type == "full-time"
         result = await session.scalar(select(SearchResult))
         assert result is not None
         assert result.is_new is True
         assert result.match_score and result.match_score > 0
+
+
+async def test_ingest_extracts_missing_ranges_from_description(
+    sessionmaker, fixed_now, tz
+):
+    params = _params(experience_min=2, experience_max=4)
+    raw = RawJob(
+        platform="fake",
+        external_id="jd-1",
+        title="Site Reliability Engineer",
+        company="Acme Systems",
+        location="Bengaluru, India",
+        source_url="https://demo.local/jobs/sre-jd-1",
+        posted_text="2 days ago",
+        description=(
+            "Requirements:\n"
+            "3-5 years of experience with Kubernetes\n"
+            "Salary: 12-18 LPA\n"
+            "Terraform on AWS."
+        ),
+        apply_type="external",
+    )
+    async with sessionmaker() as session:
+        search = await _search(session, params, to_iso(fixed_now), "search-jd")
+        stats = await ingest_jobs(
+            session,
+            search=search,
+            params=params,
+            platform="fake",
+            raw_jobs=[raw],
+            weights=ScoringWeights(),
+            now=fixed_now,
+            tz=tz,
+        )
+        await session.commit()
+
+        assert stats.matched == 1
+        job = await session.scalar(select(Job).where(Job.external_id == "jd-1"))
+        assert job is not None
+        assert (job.experience_min, job.experience_max) == (3, 5)
+        assert job.experience_source == "jd"
+        assert (job.salary_min_lpa, job.salary_max_lpa) == (12.0, 18.0)
+        assert job.salary_source == "jd"
+
+
+async def test_structured_ranges_win_over_description(
+    sessionmaker, fixed_now, tz
+):
+    params = _params()
+    raw = RawJob(
+        platform="fake",
+        external_id="jd-2",
+        title="DevOps Engineer",
+        company="Acme Systems",
+        location="Bengaluru, India",
+        source_url="https://demo.local/jobs/devops-jd-2",
+        posted_text="2 days ago",
+        description="Experience: 10-12 years\nSalary: 30-40 LPA",
+        experience_text="3-8 Yrs",
+        salary="₹18–25 LPA",
+        apply_type="external",
+    )
+    async with sessionmaker() as session:
+        search = await _search(session, params, to_iso(fixed_now), "search-structured")
+        await ingest_jobs(
+            session,
+            search=search,
+            params=params,
+            platform="fake",
+            raw_jobs=[raw],
+            weights=ScoringWeights(),
+            now=fixed_now,
+            tz=tz,
+        )
+        await session.commit()
+
+        job = await session.scalar(select(Job).where(Job.external_id == "jd-2"))
+        assert job is not None
+        assert (job.experience_min, job.experience_max) == (3, 8)
+        assert job.experience_source == "structured"
+        assert (job.salary_min_lpa, job.salary_max_lpa) == (18.0, 25.0)
+        assert job.salary_source == "structured"
 
 
 async def test_search_experience_range_skips_non_overlapping_jobs(

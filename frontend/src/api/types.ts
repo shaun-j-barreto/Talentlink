@@ -99,6 +99,12 @@ export interface JobSummary {
   salary: string | null
   employment_type: string | null
   experience_text: string | null
+  experience_min: number | null
+  experience_max: number | null
+  experience_source: 'structured' | 'jd' | null
+  salary_min_lpa: number | null
+  salary_max_lpa: number | null
+  salary_source: 'structured' | 'jd' | null
   remote: number | null
   posted_at: string | null
   posted_text: string | null

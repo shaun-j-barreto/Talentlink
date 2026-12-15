@@ -21,6 +21,7 @@ help:
 	@echo "  make dev-web    Run the Vite dev server"
 	@echo "  make check      Show database status"
 	@echo "  make platforms  List supported platforms"
+	@echo "  make enrich     Re-parse stored JDs for salary and experience"
 	@echo "  make login P=linkedin   Open a headed window for manual sign-in"
 	@echo "  make browsers   Install Playwright Firefox + Chromium builds (once)"
 	@echo "  make clean      Remove build output and caches"
@@ -63,6 +64,9 @@ check:
 
 platforms:
 	cd backend && .venv/bin/python -m app.cli platforms
+
+enrich:
+	cd backend && .venv/bin/python -m app.cli enrich
 
 login:
 	cd backend && .venv/bin/python -m app.cli login $(P)

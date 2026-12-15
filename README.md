@@ -210,6 +210,40 @@ after a search is deleted.
 Run lifecycle statuses: `queued → running → done | partial | failed | cancelled`.
 Interrupted runs are reconciled to `failed` on startup.
 
+## Salary and experience extraction
+
+Portals often put experience and pay in the description instead of separate
+fields. Ingest now handles both:
+
+1. Structured portal fields are used first and marked `structured`.
+2. If a range is missing, a deterministic parser reads the job description and
+   marks the result `jd`.
+3. Structured values are never overwritten by description guesses.
+4. When nothing is confident, the job stays unknown instead of being dropped.
+
+The parser is deliberately conservative:
+
+- Experience must appear with real context (`experience`, `requirements`,
+  `must have`, a relevant heading, and so on). Company age, team size, notice
+  periods, and contract durations are ignored.
+- Salary must have salary/CTC/compensation context or an explicit annual/monthly
+  period. Budgets, funding, revenue, and project costs are ignored.
+- LPA, lakhs, annual rupee amounts, monthly rupee amounts (`₹80,000 per month`),
+  and `30k–50k per month` are converted to annual LPA ranges.
+
+Unknown values remain visible when **Include jobs with unknown experience,
+salary, or date** is ticked. Job detail shows a small “from JD” note when a value
+was inferred.
+
+For jobs stored before extraction was added, run:
+
+```bash
+make enrich
+```
+
+It only fills missing ranges, leaves structured values alone, and is safe to run
+again. New searches extract automatically.
+
 ## Repository layout
 
 ```
@@ -219,7 +253,7 @@ backend/
     scrapers/       adapter protocol, registry, browser manager, common helpers,
                     Naukri + Hirist + LinkedIn + Indeed + Wellfound + demo
     services/       orchestrator, ingest, scoring, dates, canonical, query, SSE broker,
-                    applications, login
+                    applications, login, JD extraction
     models.py       SQLAlchemy schema
     schemas.py      Pydantic API contract
   migrations/       Alembic environment + versions
@@ -243,6 +277,7 @@ make run          # serve production build
 make dev-api      # API with reload
 make dev-web      # Vite dev server
 make check        # print DB path, tables, row counts
+make enrich       # re-parse stored JDs for salary and experience
 make platforms    # list supported platforms
 make login P=linkedin   # open a headed browser window for manual sign-in
 make browsers     # install the Playwright Firefox + Chromium builds (once)
@@ -291,12 +326,11 @@ identifies itself as Nightly and portals are more likely to distrust it.
 
 ## Tests
 
-- Backend: 162 pytest cases covering date parsing, canonicalisation, scoring,
-  ingest/dedupe, Naukri/Hirist/LinkedIn/Indeed/Wellfound URL and response
-  parsing, adapter pagination/dedupe/caps, the run manager, the applied-tracker
-  API (auto-entry, duplicate URLs, date validation, CSV, status reset), manual
-  login, session-status detection, cookie-export import, and an end-to-end API
-  + SSE test using the demo adapter.
+- Backend: 201 pytest cases covering date parsing, canonicalisation, scoring,
+  ingest/dedupe, salary/experience extraction from JDs, adapter parsing,
+  the run manager, the applied-tracker API, manual login and sessions,
+  cookie-export import, and an end-to-end API + SSE test using the demo
+  adapter.
 - Frontend: Vitest suite for form parameter building/validation,
   comma-separated list parsing/typing, and formatting helpers.
 

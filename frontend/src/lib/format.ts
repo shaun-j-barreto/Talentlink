@@ -93,7 +93,37 @@ export function companyInitial(company: string | null): string {
 }
 
 export function salaryLabel(job: JobSummary): string {
-  return job.salary?.trim() || 'Salary not listed'
+  const text = job.salary?.trim()
+  if (text) return text
+  const min = job.salary_min_lpa
+  const max = job.salary_max_lpa
+  if (min != null && max != null && max !== min) {
+    return `₹${formatLpa(min)}–${formatLpa(max)} LPA`
+  }
+  if (min != null) {
+    return max == null
+      ? `₹${formatLpa(min)} LPA+`
+      : `₹${formatLpa(min)} LPA`
+  }
+  if (max != null) return `Up to ₹${formatLpa(max)} LPA`
+  return 'Salary not listed'
+}
+
+export function experienceLabel(job: JobSummary): string | null {
+  const text = job.experience_text?.trim()
+  if (text) return text
+  const min = job.experience_min
+  const max = job.experience_max
+  if (min != null && max != null) {
+    return min === max ? `${min} yrs` : `${min}–${max} yrs`
+  }
+  if (min != null) return `${min}+ yrs`
+  if (max != null) return `Up to ${max} yrs`
+  return null
+}
+
+function formatLpa(value: number): string {
+  return Number.isInteger(value) ? String(value) : value.toFixed(1)
 }
 
 export function locationLabel(job: JobSummary): string {
