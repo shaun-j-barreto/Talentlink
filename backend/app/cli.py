@@ -30,7 +30,7 @@ def _login(platform: str) -> int:
         return await manager.login(platform, info.login_url)
 
     print(
-        f"Opening a Firefox window for {info.label}. Sign in there; the "
+        f"Opening a browser window for {info.label}. Sign in there; the "
         "window closes when the session is saved. No password is stored."
     )
     state, message = asyncio.run(run())

@@ -92,7 +92,7 @@ export function PortalSessions() {
         onSuccess: (result) =>
           pushToast(
             result.message ??
-              `Sign in to ${item.label} in the Firefox window.`,
+              `Sign in to ${item.label} in the browser window.`,
             result.status === 'failed' ? 'error' : 'info',
           ),
         onError: () =>
@@ -231,9 +231,9 @@ export function PortalSessions() {
 
       <p className="flex items-start gap-1.5 border-t border-border px-3 py-2 text-[10px] leading-relaxed text-muted-foreground">
         <ShieldCheck className="mt-0.5 h-3 w-3 shrink-0" />
-        Sign-in opens a normal Firefox window. TalentLink stores only the
-        resulting browser session, never a password or OTP, and never signs in
-        for you.
+        Sign-in opens a normal browser window (Chromium by default).
+        TalentLink stores only the resulting browser session, never a password
+        or OTP, and never signs in for you.
       </p>
     </section>
   )

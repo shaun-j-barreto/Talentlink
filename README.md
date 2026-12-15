@@ -70,7 +70,7 @@ Requirements: Python 3.12+, Node 20+, SQLite 3.35+.
 
 ```bash
 make setup     # create backend/.venv, install Python + Node deps
-make browsers  # install the Playwright Firefox build (once)
+make browsers  # install the Playwright Firefox + Chromium builds (once)
 make db        # apply Alembic migrations to data/jobs.db
 make build     # build the frontend into frontend/dist
 make run       # serve API + built UI on http://127.0.0.1:8000
@@ -130,7 +130,8 @@ lists every implemented portal and its current state:
 Each row has **Sign in / Refresh sign-in** and **Clear**. While the login window
 is open, the row shows **Save session** and **Cancel**:
 
-- A normal Firefox window opens. Sign in **yourself**.
+- A normal **Chromium** window opens (configurable with `LOGIN_BROWSER`; see
+  Configuration). Sign in **yourself**.
 - For LinkedIn, the session saves automatically as soon as its `li_at` cookie
   appears. For portals without a known auth cookie, press **Save session** after
   you finish signing in.
@@ -221,8 +222,8 @@ make dev-api      # API with reload
 make dev-web      # Vite dev server
 make check        # print DB path, tables, row counts
 make platforms    # list supported platforms
-make login P=linkedin   # open a headed Firefox window for manual sign-in
-make browsers     # install the Playwright Firefox build (once)
+make login P=linkedin   # open a headed browser window for manual sign-in
+make browsers     # install the Playwright Firefox + Chromium builds (once)
 ```
 
 Useful direct commands:
@@ -242,9 +243,15 @@ cd backend && .venv/bin/python -m app.cli scrape linkedin devops \
 
 Copy `.env.example` to `.env` at the repository root to override defaults.
 Notable settings: `DATA_DIR`, `TIMEZONE`, `HEADLESS` (default `false`),
+`LOGIN_BROWSER` (`chromium` by default; `chrome` uses system Google Chrome and
+falls back to Chromium; `firefox` keeps the old automation build),
 `MAX_PLATFORM_CONCURRENCY`, navigation/JD delays, `LOG_LEVEL`,
 `DEMO_PLATFORM`, and `ENABLE_BROWSER_ADAPTERS` (set `false` for offline tests
 with no Playwright browser).
+
+The scraping adapters keep using the Playwright Firefox build. Only the
+interactive sign-in window uses Chromium, because the Firefox automation build
+identifies itself as Nightly and portals are more likely to distrust it.
 
 ## Privacy and safety
 
@@ -253,7 +260,7 @@ with no Playwright browser).
 - Session/profile data stays in `data/` (gitignored). Saved sessions are plain
   Playwright storage-state files — treat `data/sessions/` like a cookie jar.
 - Nothing signs in automatically. Manual login watches for the platform's
-  session cookie; passwords and OTPs stay in the Firefox window and are never
+  session cookie; passwords and OTPs stay in the sign-in window and are never
   read or stored. There is no CAPTCHA bypass.
 - External job links open with `rel="noopener noreferrer"`; scraped HTML is
   sanitised with DOMPurify before rendering.
@@ -262,7 +269,7 @@ with no Playwright browser).
 
 ## Tests
 
-- Backend: 149 pytest cases covering date parsing, canonicalisation, scoring,
+- Backend: 153 pytest cases covering date parsing, canonicalisation, scoring,
   ingest/dedupe, Naukri/Hirist/LinkedIn/Indeed/Wellfound URL and response
   parsing, adapter pagination/dedupe/caps, the run manager, the applied-tracker
   API (auto-entry, duplicate URLs, date validation, CSV, status reset), manual

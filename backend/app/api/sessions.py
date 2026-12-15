@@ -81,7 +81,7 @@ async def start_login(
         return {
             "status": "running",
             "message": (
-                "A Firefox window opened. Sign in there; the session saves "
+                "A browser window opened. Sign in there; the session saves "
                 "automatically when the login cookie appears, or press "
                 "\"Save session\" in TalentLink."
             ),

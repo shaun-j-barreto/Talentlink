@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -23,6 +24,10 @@ class Settings(BaseSettings):
     timezone: str = "Asia/Kolkata"
 
     headless: bool = False
+    # The login window uses a normal stable browser, not the automation
+    # Firefox build. `chrome` prefers system Google Chrome and falls back to
+    # bundled Chromium; `firefox` keeps the old behaviour for troubleshooting.
+    login_browser: Literal["chromium", "chrome", "firefox"] = "chromium"
     max_platform_concurrency: int = 2
     max_jobs_per_platform: int = 100
     nav_delay_min_ms: int = 2000

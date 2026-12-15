@@ -4,6 +4,7 @@ import asyncio
 import json
 import logging
 from pathlib import Path
+from typing import Any
 
 from playwright.async_api import Error as PlaywrightError
 from playwright.async_api import async_playwright
@@ -19,11 +20,46 @@ LOGIN_COOKIES = AUTH_COOKIES
 
 LOGIN_TIMEOUT_SECONDS = 300
 
+_FIREFOX_PREFS = {
+    "dom.webdriver.enabled": False,
+    "intl.accept_languages": "en-IN,en",
+}
+
+
+async def launch_login_browser(
+    playwright: Any, preferred: str
+) -> tuple[Any, str]:
+    """Launch a stable interactive browser for sign-in.
+
+    The scraping adapters keep using the Playwright Firefox build, but that
+    build identifies itself as Nightly, which some portals distrust for login.
+    Chromium is used by default instead. ``chrome`` prefers a system-installed
+    Google Chrome and falls back to bundled Chromium when it is unavailable.
+    """
+
+    if preferred == "firefox":
+        browser = await playwright.firefox.launch(
+            headless=False, firefox_user_prefs=_FIREFOX_PREFS
+        )
+        return browser, "Firefox"
+    if preferred == "chrome":
+        try:
+            browser = await playwright.chromium.launch(
+                headless=False, channel="chrome"
+            )
+            return browser, "Google Chrome"
+        except PlaywrightError:
+            logger.warning(
+                "Google Chrome is not available; using bundled Chromium for login"
+            )
+    browser = await playwright.chromium.launch(headless=False)
+    return browser, "Chromium"
+
 
 class LoginManager:
     """Runs headed, manual sign-in flows and saves the browsing session.
 
-    No credentials are captured. The user signs in inside a normal Firefox
+    No credentials are captured. The user signs in inside a normal browser
     window; only the resulting cookies/local storage are written to the
     platform's session file so future searches can reuse it.
     """
@@ -54,7 +90,7 @@ class LoginManager:
             return "failed"
         self._states[platform] = "running"
         self._messages[platform] = (
-            "A Firefox window opened. Sign in there; the session saves "
+            "A browser window opened. Sign in there; the session saves "
             "automatically when the login cookie appears, or press "
             "\"Save session\" in TalentLink."
         )
@@ -112,9 +148,13 @@ class LoginManager:
             await task
         return self.state(platform)
 
-    def _write_meta(self, platform: str, method: str) -> None:
+    def _write_meta(self, platform: str, method: str, browser: str) -> None:
         path = meta_path(self._settings, platform)
-        payload = {"saved_at": utc_now_iso(), "method": method}
+        payload = {
+            "saved_at": utc_now_iso(),
+            "method": method,
+            "browser": browser,
+        }
         try:
             path.write_text(
                 json.dumps(payload, ensure_ascii=False), encoding="utf-8"
@@ -127,13 +167,15 @@ class LoginManager:
         save_event = self._save_events[platform]
         try:
             async with async_playwright() as playwright:
-                browser = await playwright.firefox.launch(
-                    headless=False,
-                    firefox_user_prefs={
-                        "dom.webdriver.enabled": False,
-                        "intl.accept_languages": "en-IN,en",
-                    },
+                browser, browser_label = await launch_login_browser(
+                    playwright, self._settings.login_browser
                 )
+                if self.state(platform)[0] == "running":
+                    self._messages[platform] = (
+                        f"A {browser_label} window opened. Sign in there; the "
+                        "session saves automatically when the login cookie "
+                        "appears, or press \"Save session\" in TalentLink."
+                    )
                 try:
                     context = await browser.new_context(
                         locale="en-IN",
@@ -164,6 +206,7 @@ class LoginManager:
                             self._write_meta(
                                 platform,
                                 "cookie" if detected else "manual",
+                                browser_label,
                             )
                             self._states[platform] = "saved"
                             self._messages[platform] = (

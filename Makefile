@@ -22,7 +22,7 @@ help:
 	@echo "  make check      Show database status"
 	@echo "  make platforms  List supported platforms"
 	@echo "  make login P=linkedin   Open a headed window for manual sign-in"
-	@echo "  make browsers   Install the Playwright Firefox build (once)"
+	@echo "  make browsers   Install Playwright Firefox + Chromium builds (once)"
 	@echo "  make clean      Remove build output and caches"
 
 setup: backend frontend db
@@ -68,7 +68,7 @@ login:
 	cd backend && .venv/bin/python -m app.cli login $(P)
 
 browsers:
-	cd backend && .venv/bin/playwright install firefox
+	cd backend && .venv/bin/playwright install firefox chromium
 
 clean:
 	rm -rf frontend/dist backend/.pytest_cache backend/.ruff_cache

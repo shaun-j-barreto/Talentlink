@@ -57,7 +57,7 @@ export function SessionBadges() {
                   onSuccess: (result) => {
                     pushToast(
                       result.message ??
-                        `Sign in to ${item.label} in the Firefox window.`,
+                        `Sign in to ${item.label} in the browser window.`,
                       result.status === 'failed' ? 'error' : 'info',
                     )
                   },
