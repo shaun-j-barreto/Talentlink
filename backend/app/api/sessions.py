@@ -5,7 +5,8 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException, Request
 
 from ..platforms import PLATFORM_BY_ID, PLATFORM_INFOS
-from ..schemas import SessionOut
+from ..schemas import SessionImportIn, SessionImportOut, SessionOut
+from ..services.session_import import CookieImportError, import_session
 from ..services.sessions import session_state
 
 router = APIRouter(prefix="/sessions", tags=["sessions"])
@@ -115,6 +116,43 @@ async def save_session(platform: str, request: Request) -> dict[str, str]:
         "status": "saving",
         "message": "Saving the current browser session…",
     }
+
+
+@router.post("/{platform}/import", response_model=SessionImportOut)
+async def import_cookies(
+    platform: str, payload: SessionImportIn, request: Request
+) -> SessionImportOut:
+    """Save a session exported from the user's normal browser."""
+
+    info = PLATFORM_BY_ID.get(platform)
+    if info is None:
+        raise HTTPException(status_code=404, detail="Unknown platform")
+    if info.dev_only:
+        raise HTTPException(status_code=400, detail="The demo platform has no login")
+    if not info.cookie_domains:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Session import is not available for {info.label}.",
+        )
+    running, _ = request.app.state.logins.state(platform)
+    if running == "running":
+        raise HTTPException(
+            status_code=409,
+            detail="Finish or cancel the open login window before importing.",
+        )
+    try:
+        imported = import_session(
+            request.app.state.settings,
+            info,
+            payload.raw,
+            payload.browser,
+        )
+    except CookieImportError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    request.app.state.logins.reset_state(platform)
+    return SessionImportOut(
+        session=_session_out(request, platform), imported=imported
+    )
 
 
 @router.delete("/{platform}", status_code=204)

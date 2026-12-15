@@ -428,6 +428,16 @@ class SessionOut(BaseModel):
     logged_in: bool = False
 
 
+class SessionImportIn(BaseModel):
+    raw: str = Field(min_length=1, max_length=1_000_000)
+    browser: str | None = Field(default=None, max_length=40)
+
+
+class SessionImportOut(BaseModel):
+    session: SessionOut
+    imported: int
+
+
 class ScoringWeights(BaseModel):
     title: float = Field(default=0.40, ge=0.0, le=1.0)
     skills: float = Field(default=0.35, ge=0.0, le=1.0)

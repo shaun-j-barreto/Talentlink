@@ -78,6 +78,14 @@ def test_request_save_needs_an_open_window(tmp_path):
     assert login._save_events["linkedin"].is_set()
 
 
+def test_reset_state_clears_failed_attempt(tmp_path):
+    login = manager(tmp_path)
+    login._states["linkedin"] = "failed"
+    login._messages["linkedin"] = "Could not sign in"
+    login.reset_state("linkedin")
+    assert login.state("linkedin") == ("idle", None)
+
+
 async def test_login_browser_defaults_to_chromium():
     playwright = FakePlaywright()
     browser, label = await launch_login_browser(playwright, "chromium")

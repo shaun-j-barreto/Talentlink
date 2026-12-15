@@ -14,6 +14,7 @@ from ..config import Settings
 AUTH_COOKIES: dict[str, tuple[str, ...]] = {
     "linkedin": ("li_at",),
     "indeed": ("PPID", "SHOE", "SOCK"),
+    "naukri": ("nauk_at", "is_login"),
     "glassdoor": ("GSESSIONID", "gdsid"),
     "wellfound": ("_wellfound_session",),
 }

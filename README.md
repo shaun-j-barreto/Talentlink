@@ -127,8 +127,8 @@ lists every implemented portal and its current state:
 - **Session expired** or **Sign-in failed** — sign in again.
 - **Not signed in** — the public adapter still works.
 
-Each row has **Sign in / Refresh sign-in** and **Clear**. While the login window
-is open, the row shows **Save session** and **Cancel**:
+Each row has **Sign in / Refresh sign-in**, **Import**, and **Clear**. While the
+login window is open, the row shows **Save session** and **Cancel**:
 
 - A normal **Chromium** window opens (configurable with `LOGIN_BROWSER`; see
   Configuration). Sign in **yourself**.
@@ -144,6 +144,28 @@ Saved sessions are reused automatically by every future search; the panel is
 for visibility and control, not a per-run prompt. No password, OTP, or
 credential ever reaches TalentLink. The window is headed by design: there is no
 headless login path.
+
+### Import a session from Brave
+
+Some portals block automated sign-in: Google shows “This browser or app may not
+be secure”, and Indeed may return a CAPTCHA followed by “Something went wrong”.
+Sign in in your normal browser and import that session instead.
+
+1. Sign in to the portal in **Brave** — Google or email/password both work
+   there.
+2. Open **Cookie-Editor** on the portal page, then **Export → JSON**.
+3. In TalentLink, open **Portal sessions** and press **Import** on that portal.
+4. Paste the JSON (or choose the exported file) and press **Import session**.
+
+The importer accepts a Cookie-Editor JSON array or a Playwright storage-state
+object. It keeps only cookies for the portal’s own domain (`indeed.com`,
+`linkedin.com`, and so on), writes them atomically to
+`data/sessions/<platform>.json` with owner-only permissions, and records the
+import in the metadata file. Import is refused while a login window is open.
+
+A cookie export contains live session tokens: anyone with the JSON can access
+that account. It never leaves this machine, only the selected portal’s cookies
+are kept, and **Clear** removes the imported session.
 
 ## Applied tracker
 
@@ -269,12 +291,12 @@ identifies itself as Nightly and portals are more likely to distrust it.
 
 ## Tests
 
-- Backend: 153 pytest cases covering date parsing, canonicalisation, scoring,
+- Backend: 162 pytest cases covering date parsing, canonicalisation, scoring,
   ingest/dedupe, Naukri/Hirist/LinkedIn/Indeed/Wellfound URL and response
   parsing, adapter pagination/dedupe/caps, the run manager, the applied-tracker
   API (auto-entry, duplicate URLs, date validation, CSV, status reset), manual
-  login and session-status detection, and an end-to-end API + SSE test using
-  the demo adapter.
+  login, session-status detection, cookie-export import, and an end-to-end API
+  + SSE test using the demo adapter.
 - Frontend: Vitest suite for form parameter building/validation,
   comma-separated list parsing/typing, and formatting helpers.
 

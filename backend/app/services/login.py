@@ -107,6 +107,15 @@ class LoginManager:
         event.set()
         return True
 
+    def reset_state(self, platform: str) -> None:
+        """Forget a previous failed attempt after a session is imported."""
+
+        task = self._tasks.get(platform)
+        if task is not None and not task.done():
+            return
+        self._states.pop(platform, None)
+        self._messages.pop(platform, None)
+
     def clear(self, platform: str) -> bool:
         task = self._tasks.get(platform)
         if task is not None and not task.done():

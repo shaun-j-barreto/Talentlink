@@ -77,6 +77,24 @@ export function useSaveSession() {
   })
 }
 
+export function useImportSession() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({
+      platform,
+      raw,
+      browser,
+    }: {
+      platform: string
+      raw: string
+      browser?: string
+    }) => api.importSession(platform, raw, browser),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.sessions })
+    },
+  })
+}
+
 export function useClearSession() {
   const queryClient = useQueryClient()
   return useMutation({

@@ -14,6 +14,7 @@ import type {
   SearchEvent,
   SearchOut,
   SearchParams,
+  SessionImportResult,
   SessionInfo,
 } from './types'
 
@@ -143,6 +144,12 @@ export const api = {
       `/sessions/${platform}/save`,
       { method: 'POST' },
     ),
+
+  importSession: (platform: string, raw: string, browser = 'Brave') =>
+    request<SessionImportResult>(`/sessions/${platform}/import`, {
+      method: 'POST',
+      body: JSON.stringify({ raw, browser }),
+    }),
 
   clearSession: (platform: string) =>
     request<void>(`/sessions/${platform}`, { method: 'DELETE' }),

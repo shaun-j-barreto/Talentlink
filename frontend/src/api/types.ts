@@ -218,6 +218,11 @@ export interface SessionInfo {
   logged_in: boolean
 }
 
+export interface SessionImportResult {
+  session: SessionInfo
+  imported: number
+}
+
 export interface ScoringWeights {
   title: number
   skills: number

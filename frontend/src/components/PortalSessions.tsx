@@ -1,4 +1,5 @@
-import { RefreshCw, ShieldCheck } from 'lucide-react'
+import { useState } from 'react'
+import { FileDown, RefreshCw, ShieldCheck } from 'lucide-react'
 
 import {
   useClearSession,
@@ -11,6 +12,7 @@ import { Button } from '@/components/ui/button'
 import { formatDate } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { useUiStore } from '@/stores/ui'
+import { ImportSessionDialog } from './ImportSessionDialog'
 
 type Tone = 'logged_in' | 'saved' | 'running' | 'expired' | 'failed' | 'missing'
 
@@ -70,6 +72,7 @@ export function PortalSessions() {
   const save = useSaveSession()
   const clear = useClearSession()
   const pushToast = useUiStore((state) => state.pushToast)
+  const [importTarget, setImportTarget] = useState<SessionInfo | null>(null)
 
   const items = (sessions.data ?? []).filter(
     (item) => item.implemented && item.access !== 'none',
@@ -108,10 +111,11 @@ export function PortalSessions() {
     })
 
   return (
-    <section
-      className="border border-border bg-card"
-      aria-label="Portal sessions"
-    >
+    <>
+      <section
+        className="border border-border bg-card"
+        aria-label="Portal sessions"
+      >
       <div className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-2">
         <div className="min-w-0">
           <h2 className="text-xs font-semibold uppercase tracking-wide text-foreground">
@@ -213,6 +217,18 @@ export function PortalSessions() {
                         : 'Sign in'}
                   </Button>
                 )}
+                {!running ? (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={pending}
+                    onClick={() => setImportTarget(item)}
+                    title={`Import a ${item.label} session from your browser`}
+                  >
+                    <FileDown className="h-3 w-3" />
+                    Import
+                  </Button>
+                ) : null}
                 {saved || running || item.login_state === 'failed' ? (
                   <Button
                     size="sm"
@@ -235,6 +251,14 @@ export function PortalSessions() {
         TalentLink stores only the resulting browser session, never a password
         or OTP, and never signs in for you.
       </p>
-    </section>
+      </section>
+
+      {importTarget ? (
+        <ImportSessionDialog
+          session={importTarget}
+          onClose={() => setImportTarget(null)}
+        />
+      ) : null}
+    </>
   )
 }

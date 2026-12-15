@@ -11,6 +11,7 @@ class PlatformInfo:
     requires_login: bool
     server_side_recency: bool
     login_url: str = ""
+    cookie_domains: tuple[str, ...] = ()
     dev_only: bool = False
     note: str = ""
 
@@ -23,6 +24,7 @@ PLATFORM_INFOS: tuple[PlatformInfo, ...] = (
         requires_login=False,
         server_side_recency=True,
         login_url="https://www.naukri.com/mnjuser/login",
+        cookie_domains=("naukri.com",),
         note="Public search feed; dates and JD snippets included.",
     ),
     PlatformInfo(
@@ -32,6 +34,7 @@ PLATFORM_INFOS: tuple[PlatformInfo, ...] = (
         requires_login=True,
         server_side_recency=True,
         login_url="https://www.linkedin.com/login",
+        cookie_domains=("linkedin.com",),
         note="Guest feed works without login; sign in once for saved-session limits and JDs.",
     ),
     PlatformInfo(
@@ -41,6 +44,7 @@ PLATFORM_INFOS: tuple[PlatformInfo, ...] = (
         requires_login=False,
         server_side_recency=True,
         login_url="https://secure.indeed.com/auth",
+        cookie_domains=("indeed.com",),
         note="Public search in Firefox; dates and full JDs included.",
     ),
     PlatformInfo(
@@ -50,6 +54,7 @@ PLATFORM_INFOS: tuple[PlatformInfo, ...] = (
         requires_login=False,
         server_side_recency=False,
         login_url="https://wellfound.com/login",
+        cookie_domains=("wellfound.com",),
         note="Public role pages with company, salary, and full JDs.",
     ),
     PlatformInfo(
@@ -59,6 +64,7 @@ PLATFORM_INFOS: tuple[PlatformInfo, ...] = (
         requires_login=False,
         server_side_recency=False,
         login_url="https://www.hirist.com/login",
+        cookie_domains=("hirist.com",),
         note="Public JSON search plus full job descriptions.",
     ),
     PlatformInfo(
@@ -68,6 +74,7 @@ PLATFORM_INFOS: tuple[PlatformInfo, ...] = (
         requires_login=False,
         server_side_recency=False,
         login_url="https://www.glassdoor.co.in/profile/login_input.htm",
+        cookie_domains=("glassdoor.co.in", "glassdoor.com"),
     ),
     PlatformInfo(
         id="instahyre",
@@ -76,6 +83,7 @@ PLATFORM_INFOS: tuple[PlatformInfo, ...] = (
         requires_login=False,
         server_side_recency=False,
         login_url="https://www.instahyre.com/login/",
+        cookie_domains=("instahyre.com",),
     ),
     PlatformInfo(
         id="cutshort",
@@ -84,6 +92,7 @@ PLATFORM_INFOS: tuple[PlatformInfo, ...] = (
         requires_login=False,
         server_side_recency=False,
         login_url="https://cutshort.io/login",
+        cookie_domains=("cutshort.io",),
     ),
     PlatformInfo(
         id="fake",
