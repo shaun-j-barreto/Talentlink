@@ -275,8 +275,8 @@ identifies itself as Nightly and portals are more likely to distrust it.
   API (auto-entry, duplicate URLs, date validation, CSV, status reset), manual
   login and session-status detection, and an end-to-end API + SSE test using
   the demo adapter.
-- Frontend: Vitest suite for form parameter building/validation and
-  formatting helpers.
+- Frontend: Vitest suite for form parameter building/validation,
+  comma-separated list parsing/typing, and formatting helpers.
 
 ## License
 

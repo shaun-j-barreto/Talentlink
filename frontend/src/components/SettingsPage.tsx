@@ -14,14 +14,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Checkbox, Input, Label, Select } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 import { useUiStore } from '@/stores/ui'
+import { ListInput } from './ui/list-input'
 import { PortalSessions } from './PortalSessions'
-
-function splitList(value: string): string[] {
-  return value
-    .split(/[,\n]/)
-    .map((item) => item.trim())
-    .filter(Boolean)
-}
 
 function RecencyEditor({
   recency,
@@ -240,17 +234,14 @@ function SettingsEditor({ initial }: { initial: AppSettings }) {
         <CardContent className="grid gap-3 sm:grid-cols-2">
           <div className="sm:col-span-2">
             <Label htmlFor="default-keywords">Default keywords</Label>
-            <Input
+            <ListInput
               id="default-keywords"
               className="mt-1"
-              value={draft.defaults.keywords.join(', ')}
-              onChange={(event) =>
+              value={draft.defaults.keywords}
+              onChange={(keywords) =>
                 update((current) => ({
                   ...current,
-                  defaults: {
-                    ...current.defaults,
-                    keywords: splitList(event.target.value),
-                  },
+                  defaults: { ...current.defaults, keywords },
                 }))
               }
               placeholder="devops, sre"
@@ -383,17 +374,14 @@ function SettingsEditor({ initial }: { initial: AppSettings }) {
           ).map(([key, label, placeholder]) => (
             <div key={key}>
               <Label htmlFor={`filter-${key}`}>{label}</Label>
-              <Input
+              <ListInput
                 id={`filter-${key}`}
                 className="mt-1"
-                value={draft.filters[key].join(', ')}
-                onChange={(event) =>
+                value={draft.filters[key]}
+                onChange={(items) =>
                   update((current) => ({
                     ...current,
-                    filters: {
-                      ...current.filters,
-                      [key]: splitList(event.target.value),
-                    },
+                    filters: { ...current.filters, [key]: items },
                   }))
                 }
                 placeholder={placeholder}
