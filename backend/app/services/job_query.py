@@ -14,6 +14,7 @@ class JobFilters:
     min_score: float | None = None
     company: str | None = None
     location: str | None = None
+    locations: tuple[str, ...] = ()
     q: str | None = None
     experience_min: int | None = None
     experience_max: int | None = None
@@ -84,7 +85,16 @@ def jobs_statement(search_id: str, filters: JobFilters) -> Select:
             func.lower(Job.company).contains(filters.company.casefold())
         )
 
-    if filters.location:
+    if filters.locations:
+        stmt = stmt.where(
+            or_(
+                *[
+                    func.lower(Job.location).contains(term)
+                    for term in filters.locations
+                ]
+            )
+        )
+    elif filters.location:
         stmt = stmt.where(
             func.lower(Job.location).contains(filters.location.casefold())
         )

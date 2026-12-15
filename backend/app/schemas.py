@@ -109,6 +109,7 @@ class SearchFilters(BaseModel):
 class SearchParams(BaseModel):
     keywords: list[str] = Field(min_length=1, max_length=20)
     location: str | None = "India"
+    locations: list[str] = Field(default_factory=list, max_length=20)
     recency: Recency = Field(default_factory=default_recency)
     platforms: list[str] = Field(default_factory=lambda: ["naukri"])
     experience_min: int | None = Field(default=None, ge=0, le=60)

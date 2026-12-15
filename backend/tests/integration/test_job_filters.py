@@ -192,6 +192,14 @@ async def test_text_score_jd_and_new_filters(sessionmaker):
     assert await titles(sessionmaker, JobFilters(location="pune")) == [
         "Platform Engineer"
     ]
+    assert await titles(
+        sessionmaker,
+        JobFilters(locations=("bengaluru", "bangalore")),
+    ) == ["Junior DevOps"]
+    assert await titles(
+        sessionmaker,
+        JobFilters(locations=("pune", "navi mumbai")),
+    ) == ["Platform Engineer"]
     assert await titles(sessionmaker, JobFilters(min_score=0.75)) == [
         "Junior DevOps",
         "Senior DevOps",

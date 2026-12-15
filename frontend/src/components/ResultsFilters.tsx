@@ -369,12 +369,12 @@ export function ResultsFilters({
 
             <div>
               <label className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
-                Location
+                Locations
               </label>
               <Input
                 aria-label="Filter by location"
                 className="mt-1 h-8 text-xs"
-                placeholder="City or region"
+                placeholder="Bangalore, Delhi, Mumbai"
                 value={filters.location}
                 onChange={(event) => set('location', event.target.value)}
               />

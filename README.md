@@ -100,6 +100,29 @@ Open <http://127.0.0.1:8000> (production build) or
    posted window, score, and more). The **CSV** button exports exactly what the
    filters currently match.
 
+### Search area vs selected locations
+
+The search form has two location fields:
+
+- **Search area** is sent to the portals (default `India`).
+- **Only in these locations** is an optional local filter. Enter
+  `Bangalore, Delhi, Mumbai` and only jobs matching one of those places are
+  kept.
+
+Matching is case-insensitive and token-based, with common aliases:
+Bangalore/Bengaluru/BLR, Mumbai/Bombay/Navi Mumbai/Thane, Delhi/New Delhi/NCR/
+Gurugram/Noida, and similar. State names such as `Karnataka` or `Maharashtra`
+work when the listing includes them.
+
+The result **Locations** filter accepts the same comma-separated list, so you can
+narrow stored results without re-scraping. A remote job whose location does not
+name one of the selected places is not matched; use the work-mode filter for
+remote-only listings.
+
+Because portals are queried for the whole search area, their per-portal result
+caps still apply. Selecting many cities can therefore return fewer rows than
+expected; the local filter is applied after the portal returns its results.
+
 For an offline, deterministic walkthrough, select **Demo (sample data)**. It
 generates 24 sample jobs with mixed dates, locations, and descriptions and
 never touches the network.
@@ -326,7 +349,7 @@ identifies itself as Nightly and portals are more likely to distrust it.
 
 ## Tests
 
-- Backend: 201 pytest cases covering date parsing, canonicalisation, scoring,
+- Backend: 208 pytest cases covering date parsing, canonicalisation, scoring,
   ingest/dedupe, salary/experience extraction from JDs, adapter parsing,
   the run manager, the applied-tracker API, manual login and sessions,
   cookie-export import, and an end-to-end API + SSE test using the demo

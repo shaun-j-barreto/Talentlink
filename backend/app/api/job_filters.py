@@ -7,6 +7,7 @@ from fastapi import HTTPException
 
 from ..services.dates import local_midnight
 from ..services.job_query import JobFilters
+from ..services.locations import location_terms
 from ..utils import to_iso
 
 
@@ -59,6 +60,7 @@ def build_job_filters(
         min_score=min_score,
         company=company,
         location=location,
+        locations=location_terms(location),
         q=q,
         experience_min=experience_min,
         experience_max=experience_max,

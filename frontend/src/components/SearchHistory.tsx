@@ -67,8 +67,11 @@ export function SearchHistory({
                   </div>
                   <div className="mt-0.5 flex items-center justify-between gap-1 pl-3 text-[9.5px] text-muted-foreground">
                     <span className="truncate">
-                      {search.params.location ?? 'Anywhere'} ·{' '}
-                      {formatDateTime(search.created_at)}
+                      {search.params.location ?? 'Anywhere'}
+                      {search.params.locations.length > 0
+                        ? ` · only ${search.params.locations.join(', ')}`
+                        : ''}{' '}
+                      · {formatDateTime(search.created_at)}
                     </span>
                     <span className="shrink-0 tabular-nums">
                       {search.result_count}

@@ -20,6 +20,7 @@ export interface SearchFilters {
 export interface SearchParams {
   keywords: string[]
   location: string | null
+  locations: string[]
   recency: Recency
   platforms: string[]
   experience_min: number | null

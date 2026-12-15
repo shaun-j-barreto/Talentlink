@@ -16,6 +16,7 @@ describe('toSearchParams', () => {
       ...defaultForm(),
       keywords: 'devops, sre , platform engineer',
       location: '  Bengaluru ',
+      locations: 'Bangalore, Delhi, Mumbai',
       platforms: ['fake'],
       recencyType: 'days' as const,
       days: 14,
@@ -25,6 +26,7 @@ describe('toSearchParams', () => {
     const params = toSearchParams(form)
     expect(params.keywords).toEqual(['devops', 'sre', 'platform engineer'])
     expect(params.location).toBe('Bengaluru')
+    expect(params.locations).toEqual(['Bangalore', 'Delhi', 'Mumbai'])
     expect(params.recency).toEqual({ type: 'days', value: 14 })
     expect(params.filters.title_exclude).toEqual(['intern', 'manager'])
     expect(params.filters.skills_any).toEqual(['aws', 'kubernetes'])
@@ -55,6 +57,7 @@ describe('toSearchParams', () => {
     const params: SearchParams = {
       keywords: ['devops'],
       location: 'India',
+      locations: ['Bangalore', 'Delhi'],
       recency: { type: 'hours', value: 12 },
       platforms: ['fake'],
       experience_min: 5,

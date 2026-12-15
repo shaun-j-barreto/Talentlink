@@ -124,6 +124,9 @@ export function RunProgress({
         <p className="min-w-0 truncate text-xs font-medium text-foreground">
           {search.params.keywords.join(', ')}
           {search.params.location ? ` · ${search.params.location}` : ''}
+          {search.params.locations.length > 0
+            ? ` · only ${search.params.locations.join(', ')}`
+            : ''}
         </p>
         <span className="text-[10px] text-muted-foreground">
           {formatRecency(search.params.recency)}

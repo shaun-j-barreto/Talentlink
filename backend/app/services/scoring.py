@@ -9,6 +9,7 @@ from zoneinfo import ZoneInfo
 
 from ..schemas import ScoringWeights, SearchParams
 from .dates import freshness, recency_label, within_recency
+from .locations import matched_location
 
 _NON_WORD = re.compile(r"[^a-z0-9+#.]+")
 
@@ -137,6 +138,14 @@ def evaluate_job(
             False, 0.0, failure=f"excluded company: {excluded_company[0]}"
         )
 
+    selected_location: str | None = None
+    if params.locations:
+        selected_location = matched_location(location, params.locations)
+        if selected_location is None:
+            return Evaluation(
+                False, 0.0, failure="location outside selected list"
+            )
+
     if not within_recency(
         posted_at,
         params.recency,
@@ -181,9 +190,12 @@ def evaluate_job(
         if keyword_tokens:
             skill_score = len(keyword_tokens & haystack_tokens) / len(keyword_tokens)
 
-    location_score, location_hit = _location_component(
-        params.location, location, remote, params.remote
-    )
+    if selected_location is not None:
+        location_score, location_hit = 1.0, selected_location
+    else:
+        location_score, location_hit = _location_component(
+            params.location, location, remote, params.remote
+        )
     fresh_score = freshness(posted_at, params.recency, now=now, tz=tz)
 
     total_weight = weights.title + weights.skills + weights.location + weights.recency

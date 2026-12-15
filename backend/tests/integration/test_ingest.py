@@ -23,13 +23,19 @@ def _params(**overrides) -> SearchParams:
     return SearchParams(**base)
 
 
-def _raw(index: int, *, age: str | None = "2 days ago", title: str = "DevOps Engineer") -> RawJob:
+def _raw(
+    index: int,
+    *,
+    age: str | None = "2 days ago",
+    title: str = "DevOps Engineer",
+    location: str = "Bengaluru, India",
+) -> RawJob:
     return RawJob(
         platform="fake",
         external_id=f"job-{index}",
         title=title,
         company="Acme Systems",
-        location="Bengaluru, India",
+        location=location,
         source_url=f"https://demo.local/jobs/{title.lower().replace(' ', '-')}-{index}?utm_source=x",
         posted_text=age,
         description="Kubernetes and terraform on AWS.",
@@ -182,6 +188,41 @@ async def test_structured_ranges_win_over_description(
         assert job.experience_source == "structured"
         assert (job.salary_min_lpa, job.salary_max_lpa) == (18.0, 25.0)
         assert job.salary_source == "structured"
+
+
+async def test_multiple_locations_are_filtered_at_ingest(
+    sessionmaker, fixed_now, tz
+):
+    params = _params(locations=["Bangalore", "Delhi"])
+    raw_jobs = [
+        _raw(1, location="Bengaluru, Karnataka"),
+        _raw(2, location="New Delhi"),
+        _raw(3, location="Mumbai, Maharashtra"),
+    ]
+    async with sessionmaker() as session:
+        search = await _search(session, params, to_iso(fixed_now), "search-locations")
+        stats = await ingest_jobs(
+            session,
+            search=search,
+            params=params,
+            platform="fake",
+            raw_jobs=raw_jobs,
+            weights=ScoringWeights(),
+            now=fixed_now,
+            tz=tz,
+        )
+        await session.commit()
+
+        assert stats.scraped == 3
+        assert stats.matched == 2
+        locations = (
+            await session.scalars(
+                select(Job.location)
+                .join(SearchResult, SearchResult.job_id == Job.id)
+                .where(SearchResult.search_id == "search-locations")
+            )
+        ).all()
+        assert set(locations) == {"Bengaluru, Karnataka", "New Delhi"}
 
 
 async def test_search_experience_range_skips_non_overlapping_jobs(

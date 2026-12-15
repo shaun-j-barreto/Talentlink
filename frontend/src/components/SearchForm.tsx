@@ -17,6 +17,7 @@ import { cn } from '@/lib/utils'
 export interface FormState {
   keywords: string
   location: string
+  locations: string
   recencyType: Recency['type']
   hours: number
   days: number
@@ -52,6 +53,7 @@ export function defaultForm(settings?: AppSettings): FormState {
   return {
     keywords: (settings?.defaults.keywords ?? []).join(', '),
     location: settings?.defaults.location ?? 'India',
+    locations: '',
     recencyType: recency.type,
     hours: recency.type === 'hours' ? recency.value : 24,
     days: recency.type === 'days' ? recency.value : 7,
@@ -117,6 +119,7 @@ export function toSearchParams(form: FormState): SearchParams {
   return {
     keywords: splitList(form.keywords),
     location: form.location.trim() || null,
+    locations: splitList(form.locations),
     recency: buildRecency(form),
     platforms: form.platforms,
     experience_min: optionalExperience(form.experienceMin),
@@ -156,6 +159,7 @@ export function formFromParams(params: SearchParams): FormState {
     ...defaultForm(),
     keywords: params.keywords.join(', '),
     location: params.location ?? '',
+    locations: params.locations.join(', '),
     recencyType: recency.type,
     hours: recency.type === 'hours' ? recency.value : 24,
     days: recency.type === 'days' ? recency.value : 7,
@@ -308,7 +312,7 @@ export function SearchForm({
         </div>
 
         <div className="md:col-span-3">
-          <Label htmlFor="location">Location</Label>
+          <Label htmlFor="location">Search area</Label>
           <Input
             id="location"
             className="mt-1"
@@ -377,6 +381,23 @@ export function SearchForm({
               </div>
             )}
           </div>
+        </div>
+
+        <div className="md:col-span-12">
+          <Label htmlFor="locations">Only in these locations (optional)</Label>
+          <Input
+            id="locations"
+            className="mt-1"
+            value={form.locations}
+            onChange={(event) => set('locations', event.target.value)}
+            placeholder="Bangalore, Delhi, Mumbai"
+            autoComplete="off"
+          />
+          <p className="mt-1 text-[10px] text-muted-foreground">
+            Comma separated. Jobs must match one of these places, using common
+            aliases such as Bangalore/Bengaluru and Delhi NCR. Leave blank to
+            keep the whole search area.
+          </p>
         </div>
 
         {form.recencyType === 'custom' ? (
