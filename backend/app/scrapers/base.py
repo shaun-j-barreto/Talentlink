@@ -32,12 +32,15 @@ class IngestStats:
     matched: int = 0
     new: int = 0
     skipped: int = 0
+    diagnostics: dict[str, int] = field(default_factory=dict)
 
     def add(self, other: "IngestStats") -> None:
         self.scraped += other.scraped
         self.matched += other.matched
         self.new += other.new
         self.skipped += other.skipped
+        for key, value in other.diagnostics.items():
+            self.diagnostics[key] = self.diagnostics.get(key, 0) + value
 
 
 __all__ = ["RawJob", "IngestStats", "SearchParams"]

@@ -178,11 +178,13 @@ def canonicalize(
 
 
 def dedupe_key(title: str | None, company: str | None, location: str | None = None) -> str:
-    def norm(value: str | None) -> str:
-        if not value:
-            return ""
-        lowered = re.sub(r"[^a-z0-9]+", " ", value.casefold())
-        return " ".join(lowered.split())
+    from .normalize import normalize_company, normalize_location, normalize_title
 
-    key = "|".join(norm(part) for part in (company, title, location))
+    key = "|".join(
+        (
+            normalize_company(company),
+            normalize_title(title),
+            normalize_location(location),
+        )
+    )
     return key[:256]

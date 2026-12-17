@@ -6,9 +6,10 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..models import Job, JobState, PlatformRun, Search, SearchResult
+from ..models import Company, Job, JobSource, JobState, PlatformRun, Search, SearchResult
 from ..schemas import (
     JobDetail,
+    JobSourceOut,
     JobSummary,
     SearchOut,
     SearchParams,
@@ -62,6 +63,7 @@ async def build_search_out(session: AsyncSession, search: Search) -> SearchOut:
                 jobs_found=run.jobs_found,
                 jobs_matched=run.jobs_matched,
                 pages_fetched=run.pages_fetched,
+                diagnostics=_parse_json_object(run.diagnostics_json),
                 error=run.error,
                 error_class=run.error_class,
                 started_at=run.started_at,
@@ -82,11 +84,38 @@ def _parse_matched_on(value: str | None) -> dict[str, Any] | None:
     return parsed if isinstance(parsed, dict) else None
 
 
+def _parse_json_object(value: str | None) -> dict[str, Any] | None:
+    if not value:
+        return None
+    try:
+        parsed = json.loads(value)
+    except ValueError:
+        return None
+    return parsed if isinstance(parsed, dict) else None
+
+
+def _parse_flags(value: str | None) -> list[str]:
+    if not value:
+        return []
+    try:
+        parsed = json.loads(value)
+    except ValueError:
+        return []
+    if isinstance(parsed, list):
+        return [str(item) for item in parsed if str(item).strip()]
+    return []
+
+
 def job_to_summary(
     job: Job,
     result: SearchResult | None,
     state: JobState | None,
+    sources: list[JobSource] | None = None,
+    company: Company | None = None,
 ) -> JobSummary:
+    source_platforms = sorted(
+        {source.platform for source in (sources or [])} or {job.platform}
+    )
     return JobSummary(
         id=job.id,
         platform=job.platform,
@@ -109,6 +138,12 @@ def job_to_summary(
         canonical_url=job.canonical_url,
         apply_type=job.apply_type,
         jd_status=job.jd_status,
+        liveness_status=job.liveness_status or "unknown",
+        risk_level=job.risk_level,
+        risk_flags=_parse_flags(job.risk_flags),
+        source_platforms=source_platforms,
+        company_id=job.company_id,
+        company_confidence=company.confidence if company else None,
         first_seen_at=job.first_seen_at,
         match_score=result.match_score if result else None,
         matched_on=_parse_matched_on(result.matched_on) if result else None,
@@ -122,8 +157,10 @@ def job_to_detail(
     result: SearchResult | None,
     state: JobState | None,
     application_id: int | None = None,
+    sources: list[JobSource] | None = None,
+    company: Company | None = None,
 ) -> JobDetail:
-    summary = job_to_summary(job, result, state)
+    summary = job_to_summary(job, result, state, sources=sources, company=company)
     return JobDetail(
         **summary.model_dump(),
         source_url=job.source_url,
@@ -133,4 +170,12 @@ def job_to_detail(
         notes=state.notes if state else None,
         last_seen_at=job.last_seen_at,
         application_id=application_id,
+        sources=[
+            JobSourceOut(
+                platform=source.platform,
+                source_url=source.source_url,
+                canonical_url=source.canonical_url,
+            )
+            for source in (sources or [])
+        ],
     )

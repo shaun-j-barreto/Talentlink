@@ -52,6 +52,13 @@ function RunIcon({ status }: { status: PlatformRunStatus }) {
 function PlatformRow({ run }: { run: PlatformRun }) {
   const style = platformStyle(run.platform)
   const status = RUN_STATUS[run.status]
+  const dropped = Object.entries(run.diagnostics ?? {})
+    .filter(
+      ([key, value]) =>
+        !['matched', 'new', 'keywords_requested', 'keywords_used',
+          'keywords_truncated'].includes(key) && Number(value) > 0,
+    )
+    .map(([key, value]) => `${key} ${value}`)
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border border-border bg-muted/20 px-3 py-2">
       <span className={cn('flex items-center gap-1.5 text-[11px] font-medium', status.className)}>
@@ -72,6 +79,11 @@ function PlatformRow({ run }: { run: PlatformRun }) {
         </span>
         {run.pages_fetched > 0 ? <span>{run.pages_fetched}p</span> : null}
       </span>
+      {dropped.length > 0 ? (
+        <p className="w-full text-[10px] leading-relaxed text-muted-foreground">
+          Dropped: {dropped.join(' · ')}
+        </p>
+      ) : null}
       {run.error ? (
         <p
           className={cn(

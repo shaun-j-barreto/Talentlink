@@ -251,6 +251,11 @@ export function SearchForm({
   const available = platforms.data ?? []
   const implemented = available.filter((item) => item.implemented)
   const soon = available.filter((item) => !item.implemented)
+  const keywordCount = splitList(form.keywords).length
+  const selectedCaps = implemented
+    .filter((item) => form.platforms.includes(item.id))
+    .map((item) => item.max_keywords)
+  const keywordCap = selectedCaps.length ? Math.min(...selectedCaps) : 5
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault()
@@ -306,8 +311,17 @@ export function SearchForm({
             autoComplete="off"
           />
           <p className="mt-1 text-[10px] text-muted-foreground">
-            Comma separated. Each keyword is searched separately (up to five
-            per portal).
+            {keywordCount > keywordCap ? (
+              <span className="text-amber-300">
+                {keywordCount} keywords entered; these portals search the first{' '}
+                {keywordCap}. Extra keywords are ignored for this run.
+              </span>
+            ) : (
+              <>
+                Comma separated. Each keyword is searched separately (up to{' '}
+                {keywordCap} per portal).
+              </>
+            )}
           </p>
         </div>
 

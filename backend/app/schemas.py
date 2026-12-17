@@ -166,6 +166,7 @@ class SearchPlatformOut(BaseModel):
     jobs_found: int = 0
     jobs_matched: int = 0
     pages_fetched: int = 0
+    diagnostics: dict[str, Any] | None = None
     error: str | None = None
     error_class: str | None = None
     started_at: str | None = None
@@ -212,11 +213,23 @@ class JobSummary(BaseModel):
     canonical_url: str
     apply_type: str | None = None
     jd_status: str = "missing"
+    liveness_status: str = "unknown"
+    risk_level: str | None = None
+    risk_flags: list[str] = Field(default_factory=list)
+    source_platforms: list[str] = Field(default_factory=list)
+    company_id: int | None = None
+    company_confidence: str | None = None
     first_seen_at: str
     match_score: float | None = None
     matched_on: dict[str, Any] | None = None
     is_new: bool = True
     status: str = "new"
+
+
+class JobSourceOut(BaseModel):
+    platform: str
+    source_url: str | None = None
+    canonical_url: str
 
 
 class JobDetail(JobSummary):
@@ -227,6 +240,7 @@ class JobDetail(JobSummary):
     notes: str | None = None
     last_seen_at: str
     application_id: int | None = None
+    sources: list[JobSourceOut] = Field(default_factory=list)
 
 
 class JobsPage(BaseModel):
@@ -408,12 +422,62 @@ class ApplicationSummary(BaseModel):
     follow_ups_due: int = 0
 
 
+class CompanyOut(BaseModel):
+    id: int
+    name: str
+    name_norm: str
+    domain: str | None = None
+    website_url: str | None = None
+    careers_url: str | None = None
+    linkedin_url: str | None = None
+    ats_provider: str | None = None
+    employee_count: int | None = None
+    founded_year: int | None = None
+    funding_stage: str | None = None
+    total_raised_usd: float | None = None
+    hq_location: str | None = None
+    cin: str | None = None
+    gstin: str | None = None
+    ambitionbox_rating: float | None = None
+    ambitionbox_reviews: int | None = None
+    glassdoor_rating: float | None = None
+    glassdoor_reviews: int | None = None
+    confidence: str = "unknown"
+    risk_score: float | None = None
+    signals: dict[str, Any] = Field(default_factory=dict)
+    user_verdict: str = "none"
+    notes: str | None = None
+    last_checked_at: str | None = None
+    job_count: int = 0
+
+
+class CompanyRefreshIn(BaseModel):
+    checks: list[Literal["domain"]] = Field(default_factory=list)
+
+
+class CompanyPatch(BaseModel):
+    user_verdict: Literal["none", "verified", "blocked"] | None = None
+    notes: str | None = None
+    website_url: str | None = Field(default=None, max_length=2000)
+    careers_url: str | None = Field(default=None, max_length=2000)
+    linkedin_url: str | None = Field(default=None, max_length=2000)
+    cin: str | None = Field(default=None, max_length=32)
+    gstin: str | None = Field(default=None, max_length=32)
+
+    @model_validator(mode="after")
+    def _has_change(self) -> "CompanyPatch":
+        if not self.model_fields_set:
+            raise ValueError("provide at least one field")
+        return self
+
+
 class PlatformOut(BaseModel):
     id: str
     label: str
     short: str
     requires_login: bool
     server_side_recency: bool
+    max_keywords: int = 5
     implemented: bool
     dev_only: bool = False
     note: str = ""

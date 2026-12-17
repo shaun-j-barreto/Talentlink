@@ -12,7 +12,7 @@ import {
   X,
 } from 'lucide-react'
 
-import { useFetchJd, useJob, usePatchJob } from '@/api/queries'
+import { useCheckLiveness, useCompany, useFetchJd, useJob, usePatchCompany, usePatchJob, useRefreshCompany } from '@/api/queries'
 import type { JobDetail as JobDetailModel, JobStatus } from '@/api/types'
 import { ApiError } from '@/api/client'
 import { Badge } from '@/components/ui/badge'
@@ -73,6 +73,163 @@ function ScoreRing({ score }: { score: number | null }) {
   )
 }
 
+function CompanyPanel({
+  companyId,
+  companyName,
+}: {
+  companyId: number | null
+  companyName: string | null
+}) {
+  const company = useCompany(companyId)
+  const refresh = useRefreshCompany()
+  const patch = usePatchCompany()
+  const pushToast = useUiStore((state) => state.pushToast)
+  if (!companyId) return null
+
+  const data = company.data
+  const confidence = data?.confidence ?? 'unknown'
+  const reasons = data?.signals.reasons ?? []
+  const tone: 'success' | 'warning' | 'destructive' | 'secondary' =
+    confidence === 'high'
+      ? 'success'
+      : confidence === 'medium'
+        ? 'warning'
+        : confidence === 'low'
+          ? 'destructive'
+          : 'secondary'
+  const name = companyName ?? data?.name ?? ''
+  const search = encodeURIComponent(name)
+  const website =
+    data?.website_url ?? (data?.domain ? `https://${data.domain}` : null)
+  const links = [
+    website ? { label: 'Website', href: website } : null,
+    {
+      label: 'LinkedIn',
+      href: `https://www.linkedin.com/search/results/companies/?keywords=${search}`,
+    },
+    {
+      label: 'AmbitionBox',
+      href: `https://www.ambitionbox.com/search?q=${search}`,
+    },
+    {
+      label: 'Glassdoor',
+      href: `https://www.glassdoor.co.in/Search/results.htm?keyword=${search}`,
+    },
+    {
+      label: 'MCA',
+      href: 'https://www.mca.gov.in/mcafoportal/viewCompanyMasterData.do',
+    },
+  ].filter(Boolean) as { label: string; href: string }[]
+
+  const verdict = (value: 'verified' | 'blocked' | 'none') =>
+    patch.mutate(
+      { companyId, patch: { user_verdict: value } },
+      {
+        onSuccess: () =>
+          pushToast(
+            value === 'blocked'
+              ? 'Company blocked.'
+              : value === 'verified'
+                ? 'Company marked verified.'
+                : 'Company verdict cleared.',
+            'success',
+          ),
+        onError: () => pushToast('Could not update the company.', 'error'),
+      },
+    )
+
+  return (
+    <div className="border-b border-border bg-muted/20 px-4 py-2.5">
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+          Company check
+        </p>
+        <Badge variant={tone}>confidence: {confidence}</Badge>
+        {data?.user_verdict !== 'none' ? (
+          <Badge variant={data?.user_verdict === 'blocked' ? 'destructive' : 'success'}>
+            {data?.user_verdict}
+          </Badge>
+        ) : null}
+        {data?.job_count ? (
+          <span className="text-[10px] text-muted-foreground">
+            {data.job_count} listing{data.job_count === 1 ? '' : 's'} seen
+          </span>
+        ) : null}
+        <div className="ml-auto flex gap-1">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() =>
+              refresh.mutate(
+                { companyId, checks: ['domain'] },
+                {
+                  onError: () =>
+                    pushToast('Could not refresh company signals.', 'error'),
+                },
+              )
+            }
+            disabled={refresh.isPending}
+          >
+            <RefreshCw className="h-3 w-3" />
+            {refresh.isPending ? 'Checking…' : 'Refresh'}
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => verdict('verified')}
+            disabled={patch.isPending}
+          >
+            <CheckCircle2 className="h-3 w-3" />
+            Verify
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => verdict('blocked')}
+            disabled={patch.isPending}
+          >
+            <EyeOff className="h-3 w-3" />
+            Block
+          </Button>
+        </div>
+      </div>
+
+      {reasons.length > 0 ? (
+        <ul className="mt-1.5 space-y-0.5 text-[10.5px] leading-relaxed text-muted-foreground">
+          {reasons.slice(0, 5).map((reason) => (
+            <li key={reason}>· {reason}</li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-1.5 text-[10.5px] text-muted-foreground">
+          No signals yet. Refresh to check the company domain, or verify it
+          yourself.
+        </p>
+      )}
+
+      <div className="mt-1.5 flex flex-wrap gap-1">
+        {links.map((link) => (
+          <a
+            key={link.label}
+            href={link.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 border border-border px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+          >
+            {link.label}
+            <ExternalLink className="h-2.5 w-2.5" />
+          </a>
+        ))}
+      </div>
+      <p className="mt-1 text-[9.5px] text-muted-foreground">
+        Confidence is a heuristic from public signals, not a verdict. Always
+        verify before sharing personal details.
+      </p>
+    </div>
+  )
+}
+
+
 function DetailBody({
   job,
   searchId,
@@ -84,6 +241,7 @@ function DetailBody({
   const setView = useUiStore((state) => state.setView)
   const patch = usePatchJob()
   const fetchJd = useFetchJd()
+  const checkLiveness = useCheckLiveness()
   const [notes, setNotes] = useState(job.notes ?? '')
   const [notesDirty, setNotesDirty] = useState(false)
 
@@ -133,6 +291,24 @@ function DetailBody({
     )
   }
 
+  const handleLiveness = () => {
+    checkLiveness.mutate(
+      { jobId: job.id, searchId },
+      {
+        onSuccess: (data) =>
+          pushToast(
+            data.liveness_status === 'closed'
+              ? 'This posting looks closed.'
+              : data.liveness_status === 'open'
+                ? 'Posting is still open.'
+                : 'Could not verify the posting right now.',
+            data.liveness_status === 'closed' ? 'error' : 'info',
+          ),
+        onError: () => pushToast('Could not check the posting.', 'error'),
+      },
+    )
+  }
+
   const saveNotes = () => {
     patch.mutate(
       { jobId: job.id, patch: { notes } },
@@ -169,6 +345,18 @@ function DetailBody({
               </Badge>
               <Badge variant="outline">{applyTypeLabel(job.apply_type)}</Badge>
               <Badge variant="outline">{locationLabel(job)}</Badge>
+              {job.liveness_status === 'closed' ? (
+                <Badge variant="destructive">closed</Badge>
+              ) : null}
+              {job.risk_level && job.risk_level !== 'none' ? (
+                <Badge
+                  variant={
+                    job.risk_level === 'high' ? 'destructive' : 'warning'
+                  }
+                >
+                  risk: {job.risk_level}
+                </Badge>
+              ) : null}
               <span className={cn('text-[10px] font-medium', status.className)}>
                 {status.label}
               </span>
@@ -251,6 +439,16 @@ function DetailBody({
             <EyeOff className="h-3 w-3" />
             Hide
           </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={handleLiveness}
+            disabled={checkLiveness.isPending}
+            title="Check whether the original posting is still open"
+          >
+            <RefreshCw className="h-3 w-3" />
+            {checkLiveness.isPending ? 'Checking…' : 'Check status'}
+          </Button>
           <a
             href={job.canonical_url}
             target="_blank"
@@ -267,6 +465,8 @@ function DetailBody({
           </a>
         </div>
       </div>
+
+      <CompanyPanel companyId={job.company_id} companyName={job.company} />
 
       {matched ? (
         <div className="border-b border-border bg-muted/40 px-4 py-2.5">
@@ -296,6 +496,28 @@ function DetailBody({
             {matched.recency ? (
               <Badge variant="outline">{matched.recency}</Badge>
             ) : null}
+          </div>
+        </div>
+      ) : null}
+
+      {job.sources.length > 1 ? (
+        <div className="border-b border-border bg-muted/20 px-4 py-2.5">
+          <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+            Found on {job.sources.length} portals
+          </p>
+          <div className="mt-1 flex flex-wrap gap-1">
+            {job.sources.map((source) => (
+              <a
+                key={`${source.platform}-${source.canonical_url}`}
+                href={source.source_url ?? source.canonical_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 border border-border px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+              >
+                {platformStyle(source.platform).label}
+                <ExternalLink className="h-2.5 w-2.5" />
+              </a>
+            ))}
           </div>
         </div>
       ) : null}

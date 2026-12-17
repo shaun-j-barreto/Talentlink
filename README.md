@@ -23,11 +23,20 @@ deferred and report `implemented: false`, so selecting them is harmless: they
 are skipped with an `unavailable` note.
 
 The interface is dark-only, uses square edges, and has no animation. Result
-filtering happens on stored data: experience and salary ranges (with an
-"include unknown values" option), work mode, employment type, posted window,
-company/location text, minimum match score, has-description, new-only, portal,
-status, and sort. The same filters drive the list, its totals, and CSV export,
+filtering happens on stored data: experience and salary ranges (each with its
+own "include unknown" option), work mode, employment type, posted window,
+posting-date confidence, company/location text, minimum match score,
+has-description, new-only, portal, status, apply type, liveness, risk, and
+sort. Multi-select filters accept more than one portal, status, work mode, or
+employment type. The same filters drive the list, its totals, and CSV export,
 so filtering never triggers a re-scrape.
+
+Listings are deduped across portals: the same role found on Naukri and
+LinkedIn becomes one result with both source links. Every run records why jobs
+were dropped (location, recency, score, skills, and so on), so a thin result
+list is explainable instead of mysterious. Each job also carries heuristic
+risk signals and a company-confidence panel; these are evidence, never a
+"fake company" verdict.
 
 Every job you mark **Applied** becomes an entry in the global **Applied** tab,
 with its own primary posting URL, stage, follow-up date, contact, notes, and a
@@ -233,6 +242,39 @@ after a search is deleted.
 Run lifecycle statuses: `queued → running → done | partial | failed | cancelled`.
 Interrupted runs are reconciled to `failed` on startup.
 
+### Dedupe, sources, and diagnostics
+
+- New jobs are matched by canonical URL, then platform/external ID, then a
+  conservative cross-portal fuzzy match (same company, similar title, compatible
+  location). A match does not create a second job; it adds a `job_sources` row
+  and merges missing fields.
+- Existing duplicates can be merged with `make dedupe --apply` (or the
+  underlying `python -m app.cli dedupe --apply`). Merges are soft: the duplicate
+  keeps a `merged_into_id` pointer, so they are reversible.
+- Every run stores per-portal diagnostics such as `recency_window`,
+  `location`, `skills_all`, `score`, `experience`, and keyword truncation.
+  The run panel shows these counts.
+- `make reindex` recomputes normalised fields, risk flags, company links, and
+  the SQLite FTS5 search index. It is safe to run repeatedly.
+
+### Risk signals and company confidence
+
+Listings are scanned deterministically for common scam patterns (upfront fees,
+security deposits, bank details, Aadhaar/PAN requests, free email, URL
+shorteners, WhatsApp/Telegram-only contact, "no interview", and unrealistic
+urgency). Staffing/consultancy names are flagged separately. These flags drive
+the `risk_level` filter and the risk badge on a result.
+
+The company panel combines local signals (how many portals list the company,
+how many listings were seen, whether descriptions are present, agency/risk
+flags) with optional cached domain checks (website reachability and RDAP
+registration age). It shows a confidence band and reasons, plus links to
+LinkedIn, AmbitionBox, Glassdoor, and MCA. You can mark a company **verified**
+or **blocked**; blocked companies can be filtered out, and a verified verdict
+raises the confidence score. **It never labels a company fake**: these are
+heuristics and links, not proof. Review profiles and legal registries are
+deliberately link-outs rather than scrapers.
+
 ## Salary and experience extraction
 
 Portals often put experience and pay in the description instead of separate
@@ -276,7 +318,8 @@ backend/
     scrapers/       adapter protocol, registry, browser manager, common helpers,
                     Naukri + Hirist + LinkedIn + Indeed + Wellfound + demo
     services/       orchestrator, ingest, scoring, dates, canonical, query, SSE broker,
-                    applications, login, JD extraction
+                    applications, login, JD extraction, dedupe, company, risk,
+                    liveness, FTS index
     models.py       SQLAlchemy schema
     schemas.py      Pydantic API contract
   migrations/       Alembic environment + versions
@@ -301,6 +344,10 @@ make dev-api      # API with reload
 make dev-web      # Vite dev server
 make check        # print DB path, tables, row counts
 make enrich       # re-parse stored JDs for salary and experience
+make reindex      # recompute normalised fields, risk flags, and FTS index
+make dedupe       # report cross-portal duplicates (dry run)
+make dedupe-apply # merge cross-portal duplicates
+make companies    # refresh cached company signals (local only)
 make platforms    # list supported platforms
 make login P=linkedin   # open a headed browser window for manual sign-in
 make browsers     # install the Playwright Firefox + Chromium builds (once)
@@ -346,14 +393,18 @@ identifies itself as Nightly and portals are more likely to distrust it.
   sanitised with DOMPurify before rendering.
 - Every outbound link goes to the canonical posting. TalentLink never submits
   an application.
+- Posting liveness checks and company-domain checks make an outbound request
+  only when you ask for them. They send the posting/company URL, never your
+  notes, saved session, or other personal data. Results are cached locally.
 
 ## Tests
 
-- Backend: 208 pytest cases covering date parsing, canonicalisation, scoring,
-  ingest/dedupe, salary/experience extraction from JDs, adapter parsing,
-  the run manager, the applied-tracker API, manual login and sessions,
-  cookie-export import, and an end-to-end API + SSE test using the demo
-  adapter.
+- Backend: 230+ pytest cases covering date parsing, canonicalisation,
+  normalisation, cross-portal dedupe, scoring, ingest/dedupe, salary/experience
+  extraction from JDs, FTS search, new result filters, risk flags, company
+  signals, adapter parsing, the run manager, the applied-tracker API, manual
+  login and sessions, cookie-export import, and an end-to-end API + SSE test
+  using the demo adapter.
 - Frontend: Vitest suite for form parameter building/validation,
   comma-separated list parsing/typing, and formatting helpers.
 

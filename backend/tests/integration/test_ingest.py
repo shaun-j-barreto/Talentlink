@@ -83,6 +83,9 @@ async def test_ingest_filters_and_stores(sessionmaker, fixed_now, tz):
         assert stats.scraped == 3
         assert stats.matched == 1
         assert stats.skipped == 0
+        assert stats.diagnostics["matched"] == 1
+        assert stats.diagnostics["recency_window"] == 1
+        assert stats.diagnostics["recency_unknown"] == 1
         assert await session.scalar(select(func.count()).select_from(Job)) == 3
         assert (
             await session.scalar(select(func.count()).select_from(SearchResult))
@@ -102,6 +105,8 @@ async def test_ingest_filters_and_stores(sessionmaker, fixed_now, tz):
         assert job.salary_source == "structured"
         assert job.work_mode == "onsite"
         assert job.employment_type == "full-time"
+        assert job.risk_level == "none"
+        assert job.is_agency is False
         result = await session.scalar(select(SearchResult))
         assert result is not None
         assert result.is_new is True
@@ -371,3 +376,33 @@ async def test_matched_on_has_reasons(sessionmaker, fixed_now, tz):
         payload = json.loads(result.matched_on or "{}")
         assert payload["keywords"]
         assert payload["reasons"]
+
+
+async def test_risk_flags_and_agency_are_stored(sessionmaker, fixed_now, tz):
+    params = _params()
+    raw = _raw(1, title="Data Entry Operator")
+    raw.company = "Acme Staffing Solutions"
+    raw.description = (
+        "Pay a refundable security deposit. Send your Aadhaar and contact "
+        "hr.acme@gmail.com on WhatsApp."
+    )
+    async with sessionmaker() as session:
+        search = await _search(session, params, to_iso(fixed_now))
+        await ingest_jobs(
+            session,
+            search=search,
+            params=params,
+            platform="fake",
+            raw_jobs=[raw],
+            weights=ScoringWeights(),
+            now=fixed_now,
+            tz=tz,
+        )
+        await session.commit()
+        job = await session.scalar(select(Job))
+        assert job is not None
+        assert job.risk_level == "high"
+        assert job.is_agency is True
+        flags = json.loads(job.risk_flags or "[]")
+        assert "upfront_fee" in flags
+        assert "agency" in flags

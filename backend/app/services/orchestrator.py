@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 from zoneinfo import ZoneInfo
 
@@ -280,6 +281,11 @@ class RunManager:
                         )
                         run.jobs_found = stats.scraped
                         run.jobs_matched = stats.matched
+                        diagnostics = dict(stats.diagnostics)
+                        diagnostics.update(ctx.diagnostics)
+                        run.diagnostics_json = json.dumps(
+                            diagnostics, ensure_ascii=False, default=str
+                        )
                         run.status = "ok"
                         run.error = None
                         run.error_class = None

@@ -48,6 +48,49 @@ for _canonical, _aliases in _ALIAS_GROUPS.items():
         _LOOKUP[_normalise(_alias)] = _terms
 
 
+_REMOTE_RE = re.compile(r"\bremote\b|work\s*from\s*home|\bwfh\b|\banywhere\b")
+
+# Map every known alias to its canonical group key so stored locations compare
+# consistently ("Bangalore", "Bengaluru" and "BLR" all become "bengaluru").
+_CANONICAL_BY_ALIAS: dict[str, str] = {}
+for _canonical, _aliases in _ALIAS_GROUPS.items():
+    for _alias in _aliases:
+        _CANONICAL_BY_ALIAS[_normalise(_alias)] = _canonical
+_CANONICAL_BY_ALIAS["new delhi"] = "delhi"
+_CANONICAL_BY_ALIAS["delhi ncr"] = "delhi"
+_CANONICAL_BY_ALIAS["ncr"] = "delhi"
+
+
+def canonicalize_location(value: str | None) -> str:
+    """Return a stable, alias-expanded location string.
+
+    Used for stored ``location_norm`` values and for local filtering. Remote
+    listings collapse to ``remote``; empty/unknown values collapse to ``""``.
+    """
+
+    normalised = _normalise(value or "")
+    if not normalised:
+        return ""
+    remote = bool(_REMOTE_RE.search(normalised))
+
+    result = normalised
+    # Longest aliases first so "navi mumbai" is replaced before "mumbai".
+    for alias in sorted(_CANONICAL_BY_ALIAS, key=len, reverse=True):
+        pattern = re.compile(rf"(?<![a-z0-9]){re.escape(alias)}(?![a-z0-9])")
+        result = pattern.sub(_CANONICAL_BY_ALIAS[alias], result)
+
+    tokens: list[str] = []
+    if remote:
+        tokens.append("remote")
+    remote_words = {"remote", "work", "from", "home", "wfh", "anywhere"}
+    for token in result.split():
+        if remote and token in remote_words:
+            continue
+        if token not in tokens:
+            tokens.append(token)
+    return " ".join(tokens)
+
+
 def split_locations(value: str | None) -> list[str]:
     if not value:
         return []
@@ -121,6 +164,7 @@ def matches_location(
 
 
 __all__ = [
+    "canonicalize_location",
     "location_terms",
     "matched_location",
     "matches_location",

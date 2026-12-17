@@ -18,6 +18,7 @@ async def list_platforms(request: Request) -> list[PlatformOut]:
             short=info.short,
             requires_login=info.requires_login,
             server_side_recency=info.server_side_recency,
+            max_keywords=info.max_keywords,
             implemented=info.id in adapters,
             dev_only=info.dev_only,
             note=info.note,

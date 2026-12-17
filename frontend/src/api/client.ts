@@ -5,6 +5,7 @@ import type {
   ApplicationInput,
   ApplicationSummary,
   ApplicationsPage,
+  CompanyInfo,
   JobDetail,
   JobQuery,
   JobStateOut,
@@ -79,6 +80,13 @@ function queryString(params: Record<string, unknown>): string {
   const search = new URLSearchParams()
   for (const [key, value] of Object.entries(params)) {
     if (value === undefined || value === null || value === '') continue
+    if (Array.isArray(value)) {
+      for (const item of value) {
+        if (item === undefined || item === null || item === '') continue
+        search.append(key, String(item))
+      }
+      continue
+    }
     search.set(key, String(value))
   }
   const serialized = search.toString()
@@ -89,9 +97,13 @@ function jobQuery(query: JobQuery): string {
   return queryString({
     sort: query.sort,
     platform: query.platform,
+    platforms: query.platforms,
     status: query.status,
+    statuses: query.statuses,
     min_score: query.min_score,
     company: query.company,
+    company_exclude: query.company_exclude,
+    company_match: query.company_match,
     location: query.location,
     q: query.q,
     experience_min: query.experience_min,
@@ -99,13 +111,27 @@ function jobQuery(query: JobQuery): string {
     salary_min: query.salary_min,
     salary_max: query.salary_max,
     include_unknown: query.include_unknown,
+    include_unknown_experience: query.include_unknown_experience,
+    include_unknown_salary: query.include_unknown_salary,
+    include_unknown_dates: query.include_unknown_dates,
+    include_unknown_location: query.include_unknown_location,
     work_mode: query.work_mode,
+    work_modes: query.work_modes,
     employment_type: query.employment_type,
+    employment_types: query.employment_types,
     has_jd: query.has_jd,
+    jd_status: query.jd_status,
+    apply_type: query.apply_type,
+    posted_confidence: query.posted_confidence,
+    liveness: query.liveness,
+    risk_level: query.risk_level,
+    company_confidence: query.company_confidence,
+    hide_agencies: query.hide_agencies,
     new_only: query.new_only,
     posted_within_hours: query.posted_within_hours,
     posted_from: query.posted_from,
     posted_to: query.posted_to,
+    seen_within_days: query.seen_within_days,
     limit: query.limit,
     offset: query.offset,
   })
@@ -190,9 +216,43 @@ export const api = {
       `/jobs/${jobId}${queryString({ search_id: searchId ?? undefined })}`,
     ),
 
+  getCompany: (companyId: number) =>
+    request<CompanyInfo>(`/companies/${companyId}`),
+
+  refreshCompany: (companyId: number, checks: string[] = []) =>
+    request<CompanyInfo>(`/companies/${companyId}/refresh`, {
+      method: 'POST',
+      body: JSON.stringify({ checks }),
+    }),
+
+  patchCompany: (
+    companyId: number,
+    patch: Partial<{
+      user_verdict: 'none' | 'verified' | 'blocked'
+      notes: string | null
+      website_url: string | null
+      careers_url: string | null
+      linkedin_url: string | null
+      cin: string | null
+      gstin: string | null
+    }>,
+  ) =>
+    request<CompanyInfo>(`/companies/${companyId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    }),
+
   fetchJd: (jobId: number, searchId?: string | null) =>
     request<JobDetail>(
       `/jobs/${jobId}/fetch-jd${queryString({
+        search_id: searchId ?? undefined,
+      })}`,
+      { method: 'POST' },
+    ),
+
+  checkLiveness: (jobId: number, searchId?: string | null) =>
+    request<JobDetail>(
+      `/jobs/${jobId}/check-liveness${queryString({
         search_id: searchId ?? undefined,
       })}`,
       { method: 'POST' },
@@ -228,8 +288,10 @@ export const api = {
   applicationsExportUrl: (query: ApplicationFilters = {}) =>
     `/api/export/applications${applicationQuery(query)}`,
 
-  exportUrl: (searchId: string, extra: Record<string, string> = {}) =>
-    `${BASE}/export${queryString({ search_id: searchId, ...extra })}`,
+  exportUrl: (
+    searchId: string,
+    extra: Record<string, string | string[]> = {},
+  ) => `${BASE}/export${queryString({ search_id: searchId, ...extra })}`,
 
   eventsUrl: (searchId: string) =>
     `${BASE}/searches/${searchId}/events`,

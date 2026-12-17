@@ -5,9 +5,10 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..db import get_session
-from ..models import Application, Job, JobState, SearchResult
+from ..models import Application, Company, Job, JobSource, JobState, SearchResult
 from ..schemas import JobDetail, JobPatch, JobStateOut
 from ..services.applications import track_job
+from ..services.liveness import check_job_liveness
 from ..services.read_models import job_to_detail
 from ..utils import utc_now_iso
 
@@ -24,7 +25,26 @@ async def _detail(
     application = await session.scalar(
         select(Application.id).where(Application.source_job_id == job.id)
     )
-    return job_to_detail(job, result, state, application_id=application)
+    sources = (
+        await session.scalars(
+            select(JobSource)
+            .where(JobSource.job_id == job.id)
+            .order_by(JobSource.id)
+        )
+    ).all()
+    company = (
+        await session.get(Company, job.company_id)
+        if job.company_id is not None
+        else None
+    )
+    return job_to_detail(
+        job,
+        result,
+        state,
+        application_id=application,
+        sources=list(sources),
+        company=company,
+    )
 
 
 @router.get("/{job_id}", response_model=JobDetail)
@@ -36,6 +56,21 @@ async def get_job(
     job = await session.get(Job, job_id)
     if job is None:
         raise HTTPException(status_code=404, detail="Job not found")
+    return await _detail(session, job, search_id)
+
+
+@router.post("/{job_id}/check-liveness", response_model=JobDetail)
+async def check_liveness(
+    job_id: int,
+    search_id: str | None = Query(default=None),
+    session: AsyncSession = Depends(get_session),
+) -> JobDetail:
+    job = await session.get(Job, job_id)
+    if job is None:
+        raise HTTPException(status_code=404, detail="Job not found")
+    await check_job_liveness(job)
+    await session.commit()
+    await session.refresh(job)
     return await _detail(session, job, search_id)
 
 

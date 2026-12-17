@@ -76,6 +76,7 @@ class FakeAdapter:
         progress: ProgressCallback | None = None,
     ) -> list[RawJob]:
         keyword = params.keywords[0] if params.keywords else "Software"
+        ctx.note_keywords(len(params.keywords), 1 if params.keywords else 0)
         base = _title_case(keyword)
         roles = [
             base,

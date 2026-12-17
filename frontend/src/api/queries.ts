@@ -24,6 +24,7 @@ export const queryKeys = {
   jobs: (id: string, query: JobQuery) => ['jobs', id, query] as const,
   job: (id: number, searchId?: string | null) =>
     ['job', id, searchId ?? null] as const,
+  company: (id: number) => ['company', id] as const,
   applications: (query: ApplicationFilters) =>
     ['applications', query] as const,
   applicationSummary: ['applications', 'summary'] as const,
@@ -163,6 +164,49 @@ export function useJob(jobId: number | null, searchId: string | null) {
   })
 }
 
+export function useCompany(companyId: number | null) {
+  return useQuery({
+    queryKey: queryKeys.company(companyId ?? 0),
+    queryFn: () => api.getCompany(companyId as number),
+    enabled: companyId !== null,
+    staleTime: 60_000,
+  })
+}
+
+export function useRefreshCompany() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({
+      companyId,
+      checks = ['domain'],
+    }: {
+      companyId: number
+      checks?: string[]
+    }) => api.refreshCompany(companyId, checks),
+    onSuccess: (data) => {
+      queryClient.setQueryData(queryKeys.company(data.id), data)
+      queryClient.invalidateQueries({ queryKey: ['jobs'] })
+    },
+  })
+}
+
+export function usePatchCompany() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({
+      companyId,
+      patch,
+    }: {
+      companyId: number
+      patch: Parameters<typeof api.patchCompany>[1]
+    }) => api.patchCompany(companyId, patch),
+    onSuccess: (data) => {
+      queryClient.setQueryData(queryKeys.company(data.id), data)
+      queryClient.invalidateQueries({ queryKey: ['jobs'] })
+    },
+  })
+}
+
 export function useCreateSearch() {
   const queryClient = useQueryClient()
   return useMutation({
@@ -214,6 +258,24 @@ export function useFetchJd() {
     onSuccess: (data) => {
       queryClient.setQueryData(queryKeys.job(data.id, null), data)
       queryClient.invalidateQueries({ queryKey: ['job', data.id] })
+    },
+  })
+}
+
+export function useCheckLiveness() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({
+      jobId,
+      searchId,
+    }: {
+      jobId: number
+      searchId: string | null
+    }) => api.checkLiveness(jobId, searchId),
+    onSuccess: (data) => {
+      queryClient.setQueryData(queryKeys.job(data.id, null), data)
+      queryClient.invalidateQueries({ queryKey: ['job', data.id] })
+      queryClient.invalidateQueries({ queryKey: ['jobs'] })
     },
   })
 }

@@ -264,6 +264,7 @@ class WellfoundAdapter:
         progress: ProgressCallback | None = None,
     ) -> list[RawJob]:
         keywords = list(dict.fromkeys(params.keywords[:MAX_KEYWORDS]))
+        ctx.note_keywords(len(params.keywords), len(keywords))
         if not keywords:
             return []
         share = max(1, math.ceil(params.max_per_platform / len(keywords)))
@@ -286,6 +287,13 @@ class WellfoundAdapter:
                 await self._check(session, status, html, "role page")
                 parsed = parse_wellfound_role(html)
                 pages_fetched += 1
+                share = max(
+                    1,
+                    math.ceil(
+                        (params.max_per_platform - len(jobs))
+                        / max(1, len(keywords) - index)
+                    ),
+                )
                 keyword_added = 0
                 for job in parsed:
                     key = job.external_id or job.source_url

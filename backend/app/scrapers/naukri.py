@@ -511,6 +511,7 @@ class NaukriAdapter:
         progress: ProgressCallback | None = None,
     ) -> list[RawJob]:
         keywords = params.keywords[:MAX_KEYWORDS]
+        ctx.note_keywords(len(params.keywords), len(keywords))
         if not keywords:
             return []
         job_age = naukri_job_age(params.recency)
@@ -553,6 +554,13 @@ class NaukriAdapter:
                     raise asyncio.CancelledError
 
                 keyword_ids: set[str] = set()
+                share = max(
+                    1,
+                    math.ceil(
+                        (params.max_per_platform - len(jobs))
+                        / max(1, len(keywords) - index)
+                    ),
+                )
                 keyword_added = 0
                 for page_no in range(1, pages + 1):
                     if page_no > 1:

@@ -10,6 +10,7 @@ class PlatformInfo:
     short: str
     requires_login: bool
     server_side_recency: bool
+    max_keywords: int = 5
     login_url: str = ""
     cookie_domains: tuple[str, ...] = ()
     dev_only: bool = False

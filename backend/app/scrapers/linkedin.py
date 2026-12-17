@@ -233,6 +233,7 @@ class LinkedInAdapter:
         progress: ProgressCallback | None = None,
     ) -> list[RawJob]:
         keywords = params.keywords[:MAX_KEYWORDS]
+        ctx.note_keywords(len(params.keywords), len(keywords))
         if not keywords:
             return []
         pages = pages_per_keyword(params.max_per_platform, len(keywords))
@@ -253,6 +254,13 @@ class LinkedInAdapter:
                     raise asyncio.CancelledError
                 if index:
                     await pause(ctx, extra=1.0)
+                share = max(
+                    1,
+                    math.ceil(
+                        (params.max_per_platform - len(jobs))
+                        / max(1, len(keywords) - index)
+                    ),
+                )
                 keyword_added = 0
                 for page_no in range(pages):
                     if page_no:

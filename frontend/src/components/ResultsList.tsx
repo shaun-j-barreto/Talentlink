@@ -52,22 +52,48 @@ const POSTED_HOURS: Record<string, number | null> = {
   '30d': 720,
 }
 
+function splitList(value: string): string[] {
+  return value
+    .split(/[,\n]/)
+    .map((item) => item.trim())
+    .filter(Boolean)
+}
+
 function queryFromFilters(filters: ResultFilterState): JobQuery {
+  const seenWithin = optionalInt(filters.seenWithinDays)
   return {
     sort: filters.sort,
-    platform: filters.platform || null,
-    status: filters.status || null,
+    platforms: filters.platforms.length ? filters.platforms : null,
+    statuses: filters.statuses.length ? filters.statuses : null,
     q: filters.q.trim() || null,
     company: filters.company.trim() || null,
+    company_match: filters.companyMatch,
+    company_exclude: splitList(filters.companyExclude),
     location: filters.location.trim() || null,
     experience_min: optionalInt(filters.experienceMin),
     experience_max: optionalInt(filters.experienceMax),
     salary_min: optionalFloat(filters.salaryMin),
     salary_max: optionalFloat(filters.salaryMax),
-    include_unknown: filters.includeUnknown,
-    work_mode: filters.workMode || null,
-    employment_type: filters.employmentType || null,
+    include_unknown_experience: filters.includeUnknownExperience,
+    include_unknown_salary: filters.includeUnknownSalary,
+    include_unknown_dates: filters.includeUnknownDates,
+    include_unknown_location: filters.includeUnknownLocation,
+    work_modes: filters.workModes.length ? filters.workModes : null,
+    employment_types: filters.employmentTypes.length
+      ? filters.employmentTypes
+      : null,
     has_jd: filters.hasJd ? true : null,
+    jd_status: filters.jdStatuses.length ? filters.jdStatuses : null,
+    apply_type: filters.applyTypes.length ? filters.applyTypes : null,
+    posted_confidence: filters.postedConfidences.length
+      ? filters.postedConfidences
+      : null,
+    liveness: filters.livenesses.length ? filters.livenesses : null,
+    risk_level: filters.riskLevels.length ? filters.riskLevels : null,
+    company_confidence: filters.companyConfidences.length
+      ? filters.companyConfidences
+      : null,
+    hide_agencies: filters.hideAgencies,
     new_only: filters.newOnly,
     posted_within_hours:
       filters.postedWithin === 'custom'
@@ -79,15 +105,20 @@ function queryFromFilters(filters: ResultFilterState): JobQuery {
         : null,
     posted_to:
       filters.postedWithin === 'custom' ? filters.postedTo || null : null,
+    seen_within_days: seenWithin && seenWithin > 0 ? seenWithin : null,
     min_score: filters.minScore > 0 ? filters.minScore : null,
   }
 }
 
-function exportParams(query: JobQuery): Record<string, string> {
-  const params: Record<string, string> = {}
+function exportParams(query: JobQuery): Record<string, string | string[]> {
+  const params: Record<string, string | string[]> = {}
   for (const [key, value] of Object.entries(query)) {
     if (key === 'sort' || key === 'limit' || key === 'offset') continue
     if (value === undefined || value === null || value === '') continue
+    if (Array.isArray(value)) {
+      if (value.length) params[key] = value.map(String)
+      continue
+    }
     params[key] = String(value)
   }
   return params

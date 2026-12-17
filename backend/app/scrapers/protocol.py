@@ -21,10 +21,16 @@ class AdapterContext:
     def __init__(self, settings: Settings, cancel_token: asyncio.Event):
         self.settings = settings
         self.cancel_token = cancel_token
+        self.diagnostics: dict[str, object] = {}
 
     @property
     def cancelled(self) -> bool:
         return self.cancel_token.is_set()
+
+    def note_keywords(self, requested: int, used: int) -> None:
+        self.diagnostics["keywords_requested"] = requested
+        self.diagnostics["keywords_used"] = used
+        self.diagnostics["keywords_truncated"] = max(0, requested - used)
 
     async def pause(self, seconds: float) -> None:
         try:

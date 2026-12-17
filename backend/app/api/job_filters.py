@@ -33,6 +33,24 @@ def build_job_filters(
     posted_to: date | None,
     tz: ZoneInfo,
     now: datetime,
+    platforms: tuple[str, ...] = (),
+    statuses: tuple[str, ...] = (),
+    work_modes: tuple[str, ...] = (),
+    employment_types: tuple[str, ...] = (),
+    company_exclude: tuple[str, ...] = (),
+    company_match: str = "contains",
+    include_unknown_experience: bool = False,
+    include_unknown_salary: bool = False,
+    include_unknown_dates: bool = False,
+    include_unknown_location: bool = False,
+    jd_statuses: tuple[str, ...] = (),
+    apply_types: tuple[str, ...] = (),
+    posted_confidences: tuple[str, ...] = (),
+    livenesses: tuple[str, ...] = (),
+    risk_levels: tuple[str, ...] = (),
+    company_confidences: tuple[str, ...] = (),
+    hide_agencies: bool = False,
+    seen_within_days: int | None = None,
 ) -> JobFilters:
     _order_check("experience", experience_min, experience_max)
     _order_check("salary", salary_min, salary_max)
@@ -54,11 +72,21 @@ def build_job_filters(
                 local_midnight(posted_to + timedelta(days=1), tz)
             )
 
+    seen_after = (
+        to_iso(now - timedelta(days=seen_within_days))
+        if seen_within_days is not None
+        else None
+    )
+
     return JobFilters(
         platform=platform,
+        platforms=platforms,
         status=status,
+        statuses=statuses,
         min_score=min_score,
         company=company,
+        company_exclude=company_exclude,
+        company_match=company_match,
         location=location,
         locations=location_terms(location),
         q=q,
@@ -67,12 +95,26 @@ def build_job_filters(
         salary_min=salary_min,
         salary_max=salary_max,
         include_unknown=include_unknown,
+        include_unknown_experience=include_unknown_experience,
+        include_unknown_salary=include_unknown_salary,
+        include_unknown_dates=include_unknown or include_unknown_dates,
+        include_unknown_location=include_unknown_location,
         work_mode=work_mode,
+        work_modes=work_modes,
         employment_type=employment_type,
+        employment_types=employment_types,
         has_jd=has_jd,
+        jd_statuses=jd_statuses,
+        apply_types=apply_types,
+        posted_confidences=posted_confidences,
         new_only=new_only,
         posted_after=posted_after,
         posted_before=posted_before,
+        seen_after=seen_after,
+        livenesses=livenesses,
+        risk_levels=risk_levels,
+        company_confidences=company_confidences,
+        hide_agencies=hide_agencies,
     )
 
 

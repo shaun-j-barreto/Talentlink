@@ -123,6 +123,26 @@ export function JobCard({
               {platform.label}
             </Badge>
             <Badge variant="outline">{applyTypeLabel(job.apply_type)}</Badge>
+            {job.source_platforms.length > 1 ? (
+              <Badge variant="accent">
+                on {job.source_platforms.length} portals
+              </Badge>
+            ) : null}
+            {job.risk_flags.includes('agency') ? (
+              <Badge variant="warning">agency</Badge>
+            ) : null}
+            {job.risk_level && job.risk_level !== 'none' ? (
+              <Badge
+                variant={
+                  job.risk_level === 'high' ? 'destructive' : 'warning'
+                }
+              >
+                risk: {job.risk_level}
+              </Badge>
+            ) : null}
+            {job.liveness_status === 'closed' ? (
+              <Badge variant="secondary">closed</Badge>
+            ) : null}
             {reasons.slice(0, 2).map((reason) => (
               <Badge key={reason} variant="secondary" className="font-normal">
                 {reason}

@@ -10,6 +10,7 @@ from zoneinfo import ZoneInfo
 from ..schemas import ScoringWeights, SearchParams
 from .dates import freshness, recency_label, within_recency
 from .locations import matched_location
+from .synonyms import synonym_variants
 
 _NON_WORD = re.compile(r"[^a-z0-9+#.]+")
 
@@ -23,11 +24,14 @@ def normalize(text: str | None) -> str:
 
 
 def phrase_in(phrase: str | None, text: str | None) -> bool:
-    needle = normalize(phrase)
     haystack = normalize(text)
-    if not needle or not haystack:
+    if not haystack:
         return False
-    return f" {needle} " in f" {haystack} "
+    for variant in synonym_variants(phrase):
+        needle = normalize(variant)
+        if needle and f" {needle} " in f" {haystack} ":
+            return True
+    return False
 
 
 def any_phrase_in(phrases: list[str], text: str | None) -> list[str]:
@@ -40,6 +44,7 @@ class Evaluation:
     score: float
     matched_on: dict[str, Any] = field(default_factory=dict)
     failure: str | None = None
+    code: str | None = None
 
 
 def _title_component(keywords: list[str], title: str) -> tuple[float, list[str]]:
@@ -119,23 +124,30 @@ def evaluate_job(
     title_norm = normalize(title)
 
     if filters.title_include and not any_phrase_in(filters.title_include, title):
-        return Evaluation(False, 0.0, failure="title outside include list")
+        return Evaluation(
+            False, 0.0, failure="title outside include list", code="title_include"
+        )
 
     excluded_title = any_phrase_in(filters.title_exclude, title)
     if excluded_title:
         return Evaluation(
-            False, 0.0, failure=f"excluded title: {excluded_title[0]}"
+            False, 0.0, failure=f"excluded title: {excluded_title[0]}",
+            code="title_exclude",
         )
 
     if filters.companies_include and not any_phrase_in(
         filters.companies_include, company
     ):
-        return Evaluation(False, 0.0, failure="company outside include list")
+        return Evaluation(
+            False, 0.0, failure="company outside include list",
+            code="company_include",
+        )
 
     excluded_company = any_phrase_in(filters.companies_exclude, company)
     if excluded_company:
         return Evaluation(
-            False, 0.0, failure=f"excluded company: {excluded_company[0]}"
+            False, 0.0, failure=f"excluded company: {excluded_company[0]}",
+            code="company_exclude",
         )
 
     selected_location: str | None = None
@@ -143,7 +155,10 @@ def evaluate_job(
         selected_location = matched_location(location, params.locations)
         if selected_location is None:
             return Evaluation(
-                False, 0.0, failure="location outside selected list"
+                False,
+                0.0,
+                failure="location outside selected list",
+                code="location",
             )
 
     if not within_recency(
@@ -154,9 +169,11 @@ def evaluate_job(
         include_unknown=filters.include_unknown_dates,
     ):
         reason = "date outside recency window"
+        code = "recency_window"
         if not posted_at:
             reason = "unknown posting date"
-        return Evaluation(False, 0.0, failure=reason)
+            code = "recency_unknown"
+        return Evaluation(False, 0.0, failure=reason, code=code)
 
     haystack = " ".join(
         part for part in (title, company, location, description) if part
@@ -168,11 +185,15 @@ def evaluate_job(
         ]
         if missing:
             return Evaluation(
-                False, 0.0, failure=f"missing required skill: {missing[0]}"
+                False, 0.0, failure=f"missing required skill: {missing[0]}",
+                code="skills_all",
             )
 
     if filters.skills_any and not any_phrase_in(filters.skills_any, haystack):
-        return Evaluation(False, 0.0, failure="none of the required skills found")
+        return Evaluation(
+            False, 0.0, failure="none of the required skills found",
+            code="skills_any",
+        )
 
     title_score, title_hits = _title_component(params.keywords, title)
     skill_score, skill_hits = _skills_component(
@@ -212,6 +233,7 @@ def evaluate_job(
             False,
             score,
             failure=f"score {score:.2f} below minimum {filters.min_score:.2f}",
+            code="score",
         )
 
     reasons: list[str] = []

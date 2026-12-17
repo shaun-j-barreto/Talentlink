@@ -55,6 +55,7 @@ export interface PlatformRun {
   jobs_found: number
   jobs_matched: number
   pages_fetched: number
+  diagnostics: Record<string, unknown> | null
   error: string | null
   error_class: string | null
   started_at: string | null
@@ -90,6 +91,51 @@ export interface MatchedOn {
 }
 
 export type JobStatus = 'new' | 'saved' | 'applied' | 'hidden' | 'rejected'
+export type LivenessStatus = 'open' | 'closed' | 'unknown'
+export type RiskLevel = 'none' | 'low' | 'medium' | 'high'
+export type CompanyConfidence = 'unknown' | 'low' | 'medium' | 'high'
+export type PostedConfidence = 'exact' | 'relative' | 'unknown'
+export type ApplyType = 'easy' | 'external' | 'unknown'
+export type JdStatus = 'missing' | 'pending' | 'ok' | 'error'
+
+export interface JobSourceInfo {
+  platform: string
+  source_url: string | null
+  canonical_url: string
+}
+
+export interface CompanyInfo {
+  id: number
+  name: string
+  name_norm: string
+  domain: string | null
+  website_url: string | null
+  careers_url: string | null
+  linkedin_url: string | null
+  ats_provider: string | null
+  employee_count: number | null
+  founded_year: number | null
+  funding_stage: string | null
+  total_raised_usd: number | null
+  hq_location: string | null
+  cin: string | null
+  gstin: string | null
+  ambitionbox_rating: number | null
+  ambitionbox_reviews: number | null
+  glassdoor_rating: number | null
+  glassdoor_reviews: number | null
+  confidence: CompanyConfidence
+  risk_score: number | null
+  signals: {
+    score?: number
+    reasons?: string[]
+    signals?: Record<string, unknown>
+  }
+  user_verdict: 'none' | 'verified' | 'blocked'
+  notes: string | null
+  last_checked_at: string | null
+  job_count: number
+}
 
 export interface JobSummary {
   id: number
@@ -109,10 +155,16 @@ export interface JobSummary {
   remote: number | null
   posted_at: string | null
   posted_text: string | null
-  posted_confidence: 'exact' | 'relative' | 'unknown'
+  posted_confidence: PostedConfidence
   canonical_url: string
-  apply_type: string | null
-  jd_status: 'missing' | 'pending' | 'ok' | 'error'
+  apply_type: ApplyType | null
+  jd_status: JdStatus
+  liveness_status: LivenessStatus
+  risk_level: RiskLevel | null
+  risk_flags: string[]
+  source_platforms: string[]
+  company_id: number | null
+  company_confidence: CompanyConfidence | null
   first_seen_at: string
   match_score: number | null
   matched_on: MatchedOn | null
@@ -128,6 +180,7 @@ export interface JobDetail extends JobSummary {
   notes: string | null
   last_seen_at: string
   application_id: number | null
+  sources: JobSourceInfo[]
 }
 
 export type ApplicationStage =
@@ -204,6 +257,7 @@ export interface PlatformInfo {
   short: string
   requires_login: boolean
   server_side_recency: boolean
+  max_keywords: number
   implemented: boolean
   dev_only: boolean
   note: string
@@ -284,9 +338,13 @@ export type EmploymentType =
 export interface JobQuery {
   sort?: SortOrder
   platform?: string | null
+  platforms?: string[] | null
   status?: JobStatus | null
+  statuses?: JobStatus[] | null
   min_score?: number | null
   company?: string | null
+  company_exclude?: string[] | null
+  company_match?: 'contains' | 'exact'
   location?: string | null
   q?: string | null
   experience_min?: number | null
@@ -294,13 +352,27 @@ export interface JobQuery {
   salary_min?: number | null
   salary_max?: number | null
   include_unknown?: boolean
+  include_unknown_experience?: boolean
+  include_unknown_salary?: boolean
+  include_unknown_dates?: boolean
+  include_unknown_location?: boolean
   work_mode?: WorkMode | null
+  work_modes?: WorkMode[] | null
   employment_type?: EmploymentType | null
+  employment_types?: EmploymentType[] | null
   has_jd?: boolean | null
+  jd_status?: JdStatus[] | null
+  apply_type?: ApplyType[] | null
+  posted_confidence?: PostedConfidence[] | null
+  liveness?: LivenessStatus[] | null
+  risk_level?: RiskLevel[] | null
+  company_confidence?: CompanyConfidence[] | null
+  hide_agencies?: boolean
   new_only?: boolean
   posted_within_hours?: number | null
   posted_from?: string | null
   posted_to?: string | null
+  seen_within_days?: number | null
   limit?: number
   offset?: number
 }

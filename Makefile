@@ -7,7 +7,7 @@ P ?= linkedin
 
 .DEFAULT_GOAL := help
 
-.PHONY: help setup backend frontend db build test test-api test-web run dev-api dev-web check platforms login browsers clean
+.PHONY: help setup backend frontend db build test test-api test-web run dev-api dev-web check platforms login browsers clean enrich reindex dedupe dedupe-apply companies
 
 help:
 	@echo "TalentLink — local job finder"
@@ -22,6 +22,10 @@ help:
 	@echo "  make check      Show database status"
 	@echo "  make platforms  List supported platforms"
 	@echo "  make enrich     Re-parse stored JDs for salary and experience"
+	@echo "  make reindex    Recompute normalised fields and rebuild the search index"
+	@echo "  make dedupe     Report cross-portal duplicate jobs (dry run)"
+	@echo "  make dedupe-apply  Merge cross-portal duplicate jobs"
+	@echo "  make companies  Refresh cached company signals (local only)"
 	@echo "  make login P=linkedin   Open a headed window for manual sign-in"
 	@echo "  make browsers   Install Playwright Firefox + Chromium builds (once)"
 	@echo "  make clean      Remove build output and caches"
@@ -67,6 +71,18 @@ platforms:
 
 enrich:
 	cd backend && .venv/bin/python -m app.cli enrich
+
+reindex:
+	cd backend && .venv/bin/python -m app.cli reindex
+
+dedupe:
+	cd backend && .venv/bin/python -m app.cli dedupe
+
+dedupe-apply:
+	cd backend && .venv/bin/python -m app.cli dedupe --apply
+
+companies:
+	cd backend && .venv/bin/python -m app.cli companies
 
 login:
 	cd backend && .venv/bin/python -m app.cli login $(P)

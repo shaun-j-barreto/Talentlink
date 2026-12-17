@@ -8,13 +8,14 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from .api import applications, exports, jobs, meta, platforms, searches, sessions
+from .api import applications, companies, exports, jobs, meta, platforms, searches, sessions
 from .api import settings as settings_routes
 from .config import Settings, get_settings
 from .db import create_engine, create_sessionmaker
 from .logging_config import setup_logging
 from .scrapers import BrowserManager, build_adapters
 from .services.broker import EventBroker
+from .services.fts import ensure_fts_async
 from .services.login import LoginManager
 from .services.maintenance import mark_interrupted_runs
 from .services.orchestrator import RunManager
@@ -43,6 +44,7 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
         await mark_interrupted_runs(sessionmaker)
+        await ensure_fts_async(engine)
         try:
             yield
         finally:
@@ -81,6 +83,7 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
     for module in (
         meta,
         applications,
+        companies,
         searches,
         jobs,
         platforms,
